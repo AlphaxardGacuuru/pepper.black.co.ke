@@ -1,0 +1,61 @@
+{
+  "cookies": [
+    {
+      "name": "appearance",
+      "value": "system",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1826216509.803202,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "XSRF-TOKEN",
+      "value": "eyJpdiI6Ikl2QktFNjkwMlZaY082aTZKQ2VMYlE9PSIsInZhbHVlIjoiMmJmVDVFWmVuZzFJTHZtdlhmQVhtdm5EZXNWVEZWYnZpSi9JV0hTY1VRZlNCMFJLbEhYSXIrdVZDcGM2MjM2eWpOWFkyeENjd1RQbXFmdkhPdXgzRGsyUWgva2gxWm0va1RLWDJ3ZW5Nb2ZPT041RFY5Q3NYelFrdk81eWNjbVkiLCJtYWMiOiI4M2FlODdjNzlhZjlkZmJjNmFmMzdhMzE5YzQyNzAxNDQxYzE4MzExZDkwZGUxZTE5NTA1MjI1MjQxNmVjMzJlIiwidGFnIjoiIn0%3D",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1829240510.227814,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "black-property-session",
+      "value": "eyJpdiI6Imp2Y1lVSFhObDlzNGsra0lUZWY5dUE9PSIsInZhbHVlIjoiWlovQS9oL3hOZEVxM3Ayblk2OVVxR3F3N3BCcHF6Rkl5VGc4STg0RE5XdDBkYXRuYitPWE10VEUzUXVTQWtyMnV2MjdlMkk3MVFYeWdBVkpxZWQ4VEI4bk9XRXJxUmJqNHFEWVduelhBZEdXVmtiZkFXQWo0WTdhWU42QVJvMTQiLCJtYWMiOiI2Y2JhZDFhYWNmNjUxYzE1ZjcwNzgyNDYzZTY0NDM2ZTBjZTEyZjgwMTYwMWMxM2IyOGVjMjFkMmE2ZGQ1NTgwIiwidGFnIjoiIn0%3D",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1829240510.227854,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://localhost:8080",
+      "localStorage": [
+        {
+          "name": "auth",
+          "value": "{\"id\":\"01a1db43-a90d-73b7-ae52-ff8205311752\",\"name\":\"E2E Smoke Test\",\"email\":\"e2e@example.test\",\"phone\":null,\"gender\":null,\"avatar\":\"/storage/avatars/male-avatar.png\",\"accountType\":null,\"emailVerifiedAt\":\"14 Nov 2026\",\"settings\":{\"referralOnboardedAt\":\"2026-11-14T21:21:49+03:00\",\"permissionsOnboardedAt\":\"2026-11-14T21:21:49+03:00\"},\"propertyIds\":[],\"assignedPropertyIds\":[],\"activeSubscription\":{\"id\":\"01a1db44-0bdb-72ca-b5b7-dcbf2a5efbc5\",\"user_id\":\"01a1db43-a90d-73b7-ae52-ff8205311752\",\"subscription_plan_id\":\"01a1db43-e73f-7229-b7df-337e9055dfae\",\"start_date\":\"2026-11-14T18:21:49.000000Z\",\"end_date\":\"2026-12-14T18:21:49.000000Z\",\"type\":\"paid\",\"status\":\"active\",\"amount_paid\":null,\"billing_cycle\":\"monthly\",\"created_at\":\"14 Nov 2026\",\"updated_at\":\"14 Nov 2026\",\"name\":\"U 20\",\"price\":{\"yearly\":20000,\"monthly\":2000,\"onboarding_fee\":2000},\"max_units\":20,\"subscription_plan\":{\"id\":\"01a1db43-e73f-7229-b7df-337e9055dfae\",\"name\":\"U 20\",\"description\":\"0 - 20 units\",\"price\":{\"yearly\":20000,\"monthly\":2000,\"onboarding_fee\":2000},\"billing_cycle\":\"monthly\",\"max_properties\":20,\"max_units\":20,\"max_users\":20,\"features\":[\"Property Management\",\"Occupancy Management\",\"Billing\",\"Water Management\",\"Tenant Management\",\"Staff Management\"],\"created_at\":\"2026-11-14T18:13:42.000000Z\",\"updated_at\":\"2026-11-14T18:21:49.000000Z\"}},\"subscriptionByPropertyIds\":[],\"roles\":[{\"userId\":\"01a1db43-a90d-73b7-ae52-ff8205311752\",\"roles\":[]}],\"roleNames\":[{\"userId\":\"01a1db43-a90d-73b7-ae52-ff8205311752\",\"roleNames\":[]}],\"permissions\":[],\"currentUserUnit\":null,\"currentUnit\":null,\"hasTenancy\":false,\"twoFactorEnabled\":false,\"can_view_ai_usage\":false,\"createdAt\":\"14 Nov 2026\"}"
+        },
+        {
+          "name": "appearance",
+          "value": "system"
+        },
+        {
+          "name": "sanctumToken",
+          "value": "\"13|0pgDG3p66OMjP0wCLDNNDdxYbUIND6cDIbIe4pRr7b2d396b\""
+        },
+        {
+          "name": "selectedPropertyId",
+          "value": "\"All\""
+        },
+        {
+          "name": "pusherTransportNonTLS",
+          "value": "{\"timestamp\":1794680510436,\"transport\":\"ws\",\"latency\":61,\"cacheSkipCount\":0}"
+        }
+      ]
+    }
+  ]
+}
