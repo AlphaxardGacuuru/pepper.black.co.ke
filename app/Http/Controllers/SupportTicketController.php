@@ -6,117 +6,109 @@ use App\Enums\SupportTicketCategory;
 use App\Enums\SupportTicketPriority;
 use App\Enums\SupportTicketStatus;
 use App\Http\Resources\SupportTicketResource;
-use App\Http\Services\SupportTicketService;
-use App\Models\SupportTicket;
+use App\Models\SupportTicketMessage;
+use App\Services\SupportTicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
+/**
+ * The signed-in user's one support conversation, which keeps their whole
+ * history. The platform owner's side lives in SupportInboxController.
+ */
 class SupportTicketController extends Controller
 {
     public function __construct(protected SupportTicketService $service) {}
 
     /**
-     * Display a listing of the resource.
+     * The conversation with its history, or null before the user has
+     * written. Viewing it counts as reading it, like show().
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function mine(Request $request): JsonResponse|SupportTicketResource
     {
-        [$status, $message, $supportTickets, $categories, $priorities, $statuses] = $this->service->index($request);
+        $supportTicket = $this->service->conversationFor($request->user());
 
-        return SupportTicketResource::collection($supportTickets)
-            ->additional([
-                "status" => $status,
-                "message" => $message,
-                "categories" => $categories,
-                "priorities" => $priorities,
-                "statuses" => $statuses,
-            ]);
+        if (! $supportTicket) {
+            return response()->json(['data' => null]);
+        }
+
+        $supportTicket->markReadByCustomer();
+
+        return SupportTicketResource::make($supportTicket);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Send a message, starting the conversation the first time (a 201).
+     * The AI assistant replies in the background; the client polls mine()
+     * until the reply lands.
      */
     public function store(Request $request): SupportTicketResource
     {
         $this->validate($request, [
-            "kitchenId" => "nullable|uuid|exists:kitchens,id",
-            "category" => "required|in:" . implode(',', SupportTicketCategory::values()),
-            "subject" => "required|string|max:255",
+            "message" => "required|string|max:2000",
+            "category" => "nullable|in:" . implode(',', SupportTicketCategory::values()),
+            "subject" => "nullable|string|max:255",
             "priority" => "nullable|in:" . implode(',', SupportTicketPriority::values()),
-            "description" => "nullable|string",
             "temporaryUploadIds" => "nullable|array",
             "temporaryUploadIds.*" => "integer|exists:temporary_uploads,id",
         ]);
 
-        [$saved, $message, $supportTicket] = $this->service->store($request);
+        $supportTicket = $this->service->send($request, $request->user());
 
-        return SupportTicketResource::make($supportTicket)
-            ->additional([
-                "saved" => $saved,
-                "message" => $message,
-            ]);
+        $supportTicket->markReadByCustomer();
+
+        // The assistant may already have replied (sync queue), so reload the
+        // conversation without losing wasRecentlyCreated (the 201).
+        return SupportTicketResource::make($supportTicket->load('messages'));
     }
 
     /**
-     * Display the specified resource.
+     * What the support badge counts.
      */
-    public function show(int|string $id): SupportTicketResource
+    public function pending(Request $request): JsonResponse
     {
-        [$status, $message, $supportTicket, $categories, $statuses, $priorities] = $this->service->show($id);
-
-        return (new SupportTicketResource($supportTicket))
-            ->additional([
-                "status" => $status,
-                "message" => $message,
-                "categories" => $categories,
-                "priorities" => $priorities,
-                "statuses" => $statuses,
-            ]);
+        return response()->json(['data' => $this->service->pending($request->user())]);
     }
 
     /**
-     * Update the specified resource in storage.
+     * Viewing the conversation counts as reading it. The chat polls this
+     * while it's open, so replies that land on screen are read too.
      */
-    public function update(Request $request, int|string $id): SupportTicketResource
+    public function show(Request $request, string $id): SupportTicketResource
+    {
+        $supportTicket = $this->service->findForUser($request->user(), $id);
+
+        $supportTicket->markReadByCustomer();
+
+        return SupportTicketResource::make($supportTicket);
+    }
+
+    public function storeMessage(Request $request, string $id): SupportTicketResource
     {
         $this->validate($request, [
-            "category" => "nullable|in:" . implode(',', SupportTicketCategory::values()),
-            "subject" => "nullable|string|max:255",
-            "priority" => "nullable|in:" . implode(',', SupportTicketPriority::values()),
-            "description" => "nullable|string",
-            "status" => "nullable|in:" . implode(',', SupportTicketStatus::values()),
+            "message" => "required|string|max:2000",
         ]);
 
-        [$saved, $message, $supportTicket] = $this->service->update($request, $id);
+        $supportTicket = $this->service->findForUser($request->user(), $id);
 
-        return SupportTicketResource::make($supportTicket)
-            ->additional([
-                "saved" => $saved,
-                "message" => $message,
-            ]);
+        $this->service->addMessage(
+            $supportTicket,
+            SupportTicketMessage::AUTHOR_USER,
+            $request->input('message'),
+            $request->user(),
+        );
+
+        // Writing back means they've seen everything before it.
+        $supportTicket->markReadByCustomer();
+
+        return SupportTicketResource::make($supportTicket->fresh(['user', 'messages']));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Request $request, int|string $id): JsonResponse
+    public function close(Request $request, string $id): SupportTicketResource
     {
-        $ids = explode(",", $id);
+        $supportTicket = $this->service->findForUser($request->user(), $id);
 
-        $supportTickets = SupportTicket::query()
-            ->accessibleBy($request->user())
-            ->whereIn('id', $ids)
-            ->get();
+        $supportTicket->update(['status' => SupportTicketStatus::RESOLVED->value]);
 
-        abort_if($supportTickets->count() !== count($ids), 404);
-
-        $deleted = SupportTicket::query()->whereIn('id', $supportTickets->modelKeys())->delete();
-
-        return response()->json([
-            "deleted" => $deleted > 0,
-            "message" => count($ids) > 1
-                ? "Support Tickets Deleted Successfully"
-                : "Support Ticket Deleted Successfully",
-        ], 200);
+        return SupportTicketResource::make($supportTicket->fresh(['user', 'messages']));
     }
 }

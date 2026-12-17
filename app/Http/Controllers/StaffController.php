@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\StaffResource;
 use App\Http\Services\StaffService;
+use App\Models\Kitchen;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -30,15 +31,32 @@ class StaffController extends Controller
     }
 
     /**
+     * Existing users matching `search` (name, email or phone, at least
+     * three characters), to add as staff without retyping their details.
+     */
+    public function users(Request $request): Response
+    {
+        $this->validate($request, ["search" => "required|string|min:3|max:100"]);
+
+        abort_unless(Kitchen::query()
+            ->accessibleBy($request->user())
+            ->exists(), 403, "Add your kitchen first.");
+
+        return response(["data" => $this->service->searchUsers($request)], 200);
+    }
+
+    /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request): Response
     {
+        // An existing user (`userId`, found with users()) needs no details.
         $this->validate($request, [
-            "name" => "required|string",
-            "email" => "required|email",
-            "phone" => "required|digits:10|unique:users,phone",
-            "gender" => "required|string",
+            "userId" => "nullable|uuid|exists:users,id",
+            "name" => "exclude_with:userId|required|string",
+            "email" => "exclude_with:userId|required|email",
+            "phone" => "exclude_with:userId|required|digits:10|unique:users,phone",
+            "gender" => "exclude_with:userId|required|string",
             "kitchenId" => "required|string",
         ]);
 

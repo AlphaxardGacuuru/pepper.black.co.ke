@@ -26,6 +26,10 @@ return new class extends Migration
             $table->text("description")->nullable();
             $table->decimal("delivery_fee", 12, 2)->default(0);
             $table->boolean("is_open")->default(true);
+            // Working days and hours by day ("mon" to "sun"), each
+            // {"open": "08:00", "close": "20:00"} or null for a day off.
+            // Null for no set hours: open whenever is_open is on.
+            $table->json("opening_hours")->nullable();
             $table->timestamps();
         });
     }

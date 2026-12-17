@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import HeroHeading from "@/components/hero-heading"
 import HeroIcon from "@/components/hero-icon"
 import { Input } from "@/components/ui/input"
+import InviteStaffButton from "@/components/staff/InviteStaffButton"
 import { Link } from "@/components/ui/link"
 import { SelectField, SelectItem } from "@/components/ui/select"
 import PersonCell from "@/components/super/PersonCell"
@@ -126,13 +127,16 @@ export default function StaffList({
 				<CardHeader className="pb-4">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<CardTitle>Staff</CardTitle>
-						<Link
-							href={`${basePath}/create`}
-							variant="solid"
-							size="sm">
-							<Plus className="size-4" />
-							Add staff
-						</Link>
+						<div className="flex flex-wrap gap-2">
+							<InviteStaffButton />
+							<Link
+								href={`${basePath}/create`}
+								variant="solid"
+								size="sm">
+								<Plus className="size-4" />
+								Add staff
+							</Link>
+						</div>
 					</div>
 				</CardHeader>
 				<CardContent className="space-y-4">

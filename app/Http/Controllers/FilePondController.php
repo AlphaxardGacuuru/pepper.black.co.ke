@@ -53,6 +53,38 @@ class FilePondController extends Controller
     }
 
     /*
+     * Temporary Uploads (menu photos), claimed by the record when it's saved
+     */
+
+    public function storeUpload(Request $request): Response
+    {
+        $this->validate($request, [
+            'filepond-uploads' => 'required|image|max:10240|mimes:jpg,jpeg,png,webp',
+        ]);
+
+        $temporaryUpload = $this->temporaryUploadService->store(
+            $request->file('filepond-uploads'),
+            $request->user()
+        );
+
+        // FilePond expects a plain server id string.
+        return response((string) $temporaryUpload->id, 200);
+    }
+
+    public function destroyUpload(Request $request, int|string $id): Response
+    {
+        try {
+            $deleted = $this->temporaryUploadService->destroy($id, $request->user());
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        }
+
+        return $deleted
+            ? response('Upload deleted', 200)
+            : response('Upload already removed', 200);
+    }
+
+    /*
      * Support Ticket Attachments
      */
 

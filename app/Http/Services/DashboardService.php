@@ -89,6 +89,8 @@ class DashboardService extends Service
                 ->count(),
             "openKitchensCount" => Kitchen::query()
                 ->where("is_open", true)
+                ->get(["id", "is_open", "opening_hours"])
+                ->filter(fn (Kitchen $kitchen) => $kitchen->isOpenNow())
                 ->count(),
             "ordersToday" => Order::query()
                 ->whereDate("created_at", $today)

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Kitchens;
 
 use App\Models\Kitchen;
+use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\User;
 use App\Models\UserKitchen;
@@ -40,6 +41,15 @@ trait CreatesKitchens
     protected function menuItemFor(Kitchen $kitchen, array $attributes = []): MenuItem
     {
         return MenuItem::factory()
+            ->create([
+                'kitchen_id' => $kitchen->id,
+                ...$attributes,
+            ]);
+    }
+
+    protected function menuCategoryFor(Kitchen $kitchen, array $attributes = []): MenuCategory
+    {
+        return MenuCategory::factory()
             ->create([
                 'kitchen_id' => $kitchen->id,
                 ...$attributes,

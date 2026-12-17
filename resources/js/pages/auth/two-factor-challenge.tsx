@@ -118,11 +118,10 @@ export default function TwoFactorChallenge() {
 					{showRecovery ? (
 						<div className="grid gap-2">
 							<Input
-								label="Recovery code"
+								label="Recovery code (xxxx-xxxx)"
 								type="text"
 								value={code}
 								onChange={(e) => setCode(e.target.value)}
-								placeholder="xxxx-xxxx"
 								autoFocus
 								required
 							/>

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { Store, Truck } from "lucide-react"
+import { Clock, Store, Truck } from "lucide-react"
+import OpeningHoursField from "@/components/kitchens/OpeningHoursField"
 import SectionHeader from "@/components/kitchens/SectionHeader"
 import { formatAmount, rawAmount } from "@/components/kitchens/amounts"
 import { Button } from "@/components/ui/button"
@@ -38,6 +39,9 @@ export default function KitchenForm({
 		String(kitchen?.deliveryFee ?? "0")
 	)
 	const [isOpen, setIsOpen] = useState(kitchen?.isOpen ?? true)
+	const [openingHours, setOpeningHours] = useState(
+		kitchen?.openingHours ?? null
+	)
 
 	const onFormSubmit = (event: FormEvent) => {
 		event.preventDefault()
@@ -49,6 +53,7 @@ export default function KitchenForm({
 			description,
 			deliveryFee: Number(deliveryFee || 0),
 			isOpen,
+			openingHours,
 		})
 	}
 
@@ -139,6 +144,18 @@ export default function KitchenForm({
 						{/* Is Open End */}
 					</div>
 				</div>
+			</div>
+
+			<div className="space-y-4">
+				<SectionHeader
+					icon={Clock}
+					title="Opening hours"
+				/>
+				<OpeningHoursField
+					value={openingHours}
+					onChange={setOpeningHours}
+					errors={errors}
+				/>
 			</div>
 
 			<div className="flex justify-end">

@@ -24,8 +24,42 @@ class MenuItem extends Model
 
     protected $casts = [
         "price" => "float",
+        "position" => "integer",
         "is_available" => "boolean",
+        "image_credit" => "array",
     ];
+
+    /**
+     * The name an order line gets: "Rice · Beef" for Beef in the Rice
+     * subcategory, so the kitchen knows what it comes with.
+     */
+    public function orderName(): string
+    {
+        return $this->menuCategory?->parent_id
+            ? $this->menuCategory->name . " · " . $this->name
+            : $this->name;
+    }
+
+    /**
+     * Where the photo is served from, or null without one: our storage for
+     * an upload, Unsplash for a photo picked from there.
+     */
+    public function imageUrl(): ?string
+    {
+        return match (true) {
+            ! $this->image => null,
+            $this->hasStoredImage() => "/storage/" . $this->image,
+            default => $this->image,
+        };
+    }
+
+    /**
+     * Whether the photo is a file we keep (an upload), not a link.
+     */
+    public function hasStoredImage(): bool
+    {
+        return $this->image && ! str($this->image)->startsWith("https://");
+    }
 
     protected function updatedAt(): Attribute
     {
@@ -50,6 +84,11 @@ class MenuItem extends Model
         return $this->belongsTo(Kitchen::class);
     }
 
+    public function menuCategory()
+    {
+        return $this->belongsTo(MenuCategory::class);
+    }
+
     /*
      * Scopes
      */
@@ -68,12 +107,17 @@ class MenuItem extends Model
     }
 
     /**
-     * Items customers can order right now.
+     * Items customers can order right now: switched on, and not in a
+     * category that's switched off.
      *
      * @param  Builder<MenuItem>  $query
      */
     public function scopeAvailable(Builder $query): void
     {
-        $query->where("is_available", true);
+        $query
+            ->where("menu_items.is_available", true)
+            ->where(fn (Builder $query) => $query
+                ->whereNull("menu_items.menu_category_id")
+                ->orWhereHas("menuCategory", fn (Builder $query) => $query->available()));
     }
 }

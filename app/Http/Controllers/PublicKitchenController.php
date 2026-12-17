@@ -8,11 +8,13 @@ use App\Models\Kitchen;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * What customers see without an account: a kitchen's menu, placing an
- * order, and following it by its id.
+ * What customers see without an account: every kitchen, a kitchen's menu,
+ * placing an order, and following it by its id.
  */
 class PublicKitchenController extends Controller
 {
@@ -22,37 +24,82 @@ class PublicKitchenController extends Controller
     }
 
     /**
-     * The kitchen and what's available on its menu, by category.
+     * Every kitchen, open ones (by their switch and hours) first, filtered by `search` (name or
+     * location), with how many dishes each has available.
      */
-    public function show(string $slug): Response
+    public function index(Request $request): Response
     {
-        $kitchen = Kitchen::query()
-            ->where("slug", $slug)
-            ->firstOrFail();
+        $kitchens = Kitchen::query()
+            ->withCount(["menuItems as available_items_count" => fn (Builder $query) => $query->available()])
+            ->when(
+                $request->filled("search"),
+                fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                    ->where("name", "LIKE", "%" . $request->input("search") . "%")
+                    ->orWhere("location", "LIKE", "%" . $request->input("search") . "%"))
+            )
+            ->orderBy("name")
+            ->limit(200)
+            ->get()
+            ->sortByDesc(fn (Kitchen $kitchen) => $kitchen->isOpenNow())
+            ->values()
+            ->map(fn (Kitchen $kitchen) => [
+                "id" => $kitchen->id,
+                "name" => $kitchen->name,
+                "location" => $kitchen->location,
+                "description" => $kitchen->description,
+                "deliveryFee" => (float) $kitchen->delivery_fee,
+                "isOpen" => $kitchen->isOpenNow(),
+                "opensAt" => $kitchen->opensAt()?->toIso8601String(),
+                "itemsCount" => (int) $kitchen->available_items_count,
+            ]);
 
+        return response(["data" => $kitchens], 200);
+    }
+
+    /**
+     * The kitchen and what's available on its menu, by category. Linked by
+     * id (or the slug older links carry).
+     */
+    public function show(string $kitchen): Response
+    {
+        $kitchen = Kitchen::findForCustomers($kitchen);
+
+        // The owner's order: categories as arranged (switched-off ones
+        // left out), a category's own items before its subcategories, then
+        // the items without a category.
         $menuItems = $kitchen
             ->menuItems()
             ->available()
-            ->orderBy("category")
-            ->orderBy("name")
+            ->with("menuCategory.parent:id,name,position")
             ->get()
+            ->sortBy(fn (MenuItem $menuItem) => [
+                ($menuItem->menuCategory?->parent ?? $menuItem->menuCategory)?->position ?? PHP_INT_MAX,
+                $menuItem->menuCategory?->parent ? $menuItem->menuCategory->position : -1,
+                $menuItem->position,
+            ])
+            ->values()
             ->map(fn (MenuItem $menuItem) => [
                 "id" => $menuItem->id,
                 "name" => $menuItem->name,
-                "category" => $menuItem->category,
+                "category" => ($menuItem->menuCategory?->parent ?? $menuItem->menuCategory)?->name,
+                "subcategory" => $menuItem->menuCategory?->parent ? $menuItem->menuCategory->name : null,
                 "description" => $menuItem->description,
+                "image" => $menuItem->imageUrl(),
+                "imageCredit" => $menuItem->image_credit,
                 "price" => (float) $menuItem->price,
             ]);
 
         return response([
             "data" => [
+                "id" => $kitchen->id,
                 "name" => $kitchen->name,
-                "slug" => $kitchen->slug,
                 "location" => $kitchen->location,
                 "phone" => $kitchen->phone,
                 "description" => $kitchen->description,
                 "deliveryFee" => (float) $kitchen->delivery_fee,
-                "isOpen" => (bool) $kitchen->is_open,
+                "isOpen" => $kitchen->isOpenNow(),
+                "opensAt" => $kitchen->opensAt()?->toIso8601String(),
+                "openingHours" => $kitchen->opening_hours,
                 "menuItems" => $menuItems,
             ],
         ], 200);
@@ -60,11 +107,12 @@ class PublicKitchenController extends Controller
 
     /**
      * Place an order. The response carries the order's id, which is the
-     * customer's link to follow it.
+     * customer's link to follow it. Customers who are signed in get it in
+     * their customer portal too.
      */
-    public function storeOrder(StoreOrderRequest $request, string $slug): Response
+    public function storeOrder(StoreOrderRequest $request, string $kitchen): Response
     {
-        $order = $this->service->place($request->kitchen(), $request->validated());
+        $order = $this->service->place($request->kitchen(), $request->validated(), $request->user("sanctum"));
 
         return response([
             "status" => true,
@@ -115,8 +163,8 @@ class PublicKitchenController extends Controller
                 ])
                 ->values(),
             "kitchen" => [
+                "id" => $order->kitchen->id,
                 "name" => $order->kitchen->name,
-                "slug" => $order->kitchen->slug,
                 "phone" => $order->kitchen->phone,
             ],
             "createdAt" => $order->created_at?->toDateTimeString(),

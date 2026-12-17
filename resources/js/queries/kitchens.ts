@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
+import type { OpeningHours } from "@/lib/opening-hours"
 import type { PageMeta } from "@/queries/super"
 
 export type Paginated<T> = { data: T[]; meta: PageMeta }
@@ -49,7 +50,14 @@ export type Kitchen = {
 	phone: string
 	description: string | null
 	deliveryFee: number
+	/** The owner's "taking orders" switch. */
 	isOpen: boolean
+	/** Working days and hours; null for none set (the switch decides). */
+	openingHours: OpeningHours | null
+	/** The switch is on and it's within today's hours. */
+	isOpenNow: boolean
+	/** When it next opens by its hours, if it's closed now. */
+	opensAt: string | null
 	menuItemsCount?: number
 	openOrdersCount?: number
 	createdAt: string
@@ -65,6 +73,7 @@ export type KitchenPayload = {
 	description: string
 	deliveryFee: number
 	isOpen: boolean
+	openingHours: OpeningHours | null
 }
 
 /**

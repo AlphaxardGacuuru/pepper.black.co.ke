@@ -184,7 +184,6 @@ type SelectFieldProps = React.ComponentProps<typeof SelectPrimitive.Root> & {
   label?: string
   error?: string | boolean
   helperText?: string
-  placeholder?: string
   triggerClassName?: string
   contentClassName?: string
   containerClassName?: string
@@ -194,7 +193,6 @@ function SelectField({
   label,
   error,
   helperText,
-  placeholder,
   triggerClassName,
   contentClassName,
   containerClassName,
@@ -244,7 +242,7 @@ function SelectField({
                   onFocus={handleFocus}
                   onBlur={handleBlur}
                 >
-                  <SelectValue placeholder={placeholder ?? label} />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent className={contentClassName}>{children}</SelectContent>
               </Select>

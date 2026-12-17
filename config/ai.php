@@ -57,6 +57,12 @@ return [
     */
 
     'pricing' => [
+        // The support assistant and menu photo searches.
+        'gemini-3.1-flash-lite' => [
+            'input' => (float) env('AI_PRICE_GEMINI_FLASH_LITE_INPUT', 0.25),
+            'cached_input' => (float) env('AI_PRICE_GEMINI_FLASH_LITE_CACHED_INPUT', 0.025),
+            'output' => (float) env('AI_PRICE_GEMINI_FLASH_LITE_OUTPUT', 1.50),
+        ],
         'gemini-3.5-flash' => [
             'input' => (float) env('AI_PRICE_GEMINI_FLASH_INPUT', 0.75),
             'cached_input' => (float) env('AI_PRICE_GEMINI_FLASH_CACHED_INPUT', 0.075),

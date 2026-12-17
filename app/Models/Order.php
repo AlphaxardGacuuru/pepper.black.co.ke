@@ -84,6 +84,11 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     /*
      * Scopes
      */
@@ -99,6 +104,16 @@ class Order extends Model
         $query->whereIn("orders.kitchen_id", Kitchen::query()
             ->accessibleBy($user)
             ->select("kitchens.id"));
+    }
+
+    /**
+     * Orders the user placed while signed in: what the customer portal shows.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopePlacedBy(Builder $query, User $user): void
+    {
+        $query->where("orders.user_id", $user->id);
     }
 
     /**

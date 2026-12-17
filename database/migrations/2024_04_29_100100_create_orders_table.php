@@ -19,6 +19,12 @@ return new class extends Migration
                 ->constrained()
                 ->onUpdate('cascade')
                 ->onDelete('cascade');
+            // The signed-in customer who placed the order; guests have none.
+            $table->foreignUuid('user_id')
+                ->nullable()
+                ->constrained()
+                ->onUpdate('cascade')
+                ->nullOnDelete();
             $table->unsignedBigInteger('number');
             $table->string('customer_name');
             $table->string('customer_phone');

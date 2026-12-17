@@ -45,10 +45,14 @@ class StoreMenuItemRequest extends FormRequest
     {
         return [
             "name" => [$presence, "string", "max:255"],
+            "menuCategoryId" => ["nullable", "uuid", "exists:menu_categories,id"],
             "category" => ["nullable", "string", "max:100"],
             "description" => ["nullable", "string", "max:1000"],
             "price" => [$presence, "numeric", "min:0"],
             "isAvailable" => ["sometimes", "boolean"],
+            "imageUploadId" => ["nullable", "integer", "exists:temporary_uploads,id"],
+            "suggestedPhotoId" => ["nullable", "string", "regex:/^unsplash:[A-Za-z0-9_-]+$/"],
+            "removeImage" => ["sometimes", "boolean"],
         ];
     }
 }

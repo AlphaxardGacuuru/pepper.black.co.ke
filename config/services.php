@@ -53,4 +53,30 @@ return [
         'secret' => env('VONAGE_SECRET'),
         'sms_from' => env('VONAGE_SMS_FROM', '254700364446'),
     ],
+
+    /*
+     * Suggested menu photos: the AI turns a dish's name into searches on
+     * Unsplash (gallery's app and key). Its API terms require showing the
+     * photos from Unsplash and crediting the photographer.
+     */
+    'food_photos' => [
+        'provider' => env('FOOD_PHOTOS_AI_PROVIDER', 'gemini'),
+        'model' => env('FOOD_PHOTOS_AI_MODEL', 'gemini-3.1-flash-lite'),
+        'unsplash_key' => env('UNSPLASH_ACCESS_KEY'),
+        // How many photos the owner is shown to pick from.
+        'limit' => (int) env('FOOD_PHOTOS_LIMIT', 9),
+    ],
+
+    // The AI that answers support conversations (see App\Ai\Agents\SupportAgent).
+    // The provider's API key lives in config/ai.php.
+    'support_assistant' => [
+        'provider' => env('SUPPORT_AI_PROVIDER', 'gemini'),
+        'model' => env('SUPPORT_AI_MODEL', 'gemini-3.1-flash-lite'),
+        // After this many AI replies on one ticket, it goes to a person
+        // instead, so a stuck loop can't run up the bill. High enough that
+        // a real conversation never reaches it (a reply costs a fraction
+        // of a cent); the assistant hands over itself when a person must act.
+        'max_replies' => (int) env('SUPPORT_AI_MAX_REPLIES', 40),
+    ],
+
 ];

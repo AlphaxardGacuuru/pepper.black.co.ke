@@ -6,10 +6,15 @@ import { Input } from "@/components/ui/input"
 import { Link } from "@/components/ui/link"
 import { SelectField, SelectItem } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import StaffUserSearch, {
+	type FoundUser,
+} from "@/components/staff/StaffUserSearch"
 import Axios from "@/lib/axios"
 import { useQuery } from "@tanstack/react-query"
 
 export type StaffFormValues = {
+	/** An existing user picked from the search; their details aren't sent. */
+	userId?: string | null
 	name: string
 	email: string
 	phone: string
@@ -49,6 +54,9 @@ export default function StaffForm({
 	const [phone, setPhone] = useState(initialValues?.phone ?? "")
 	const [gender, setGender] = useState(initialValues?.gender ?? "")
 	const [kitchenId, setKitchenId] = useState(initialValues?.kitchenId ?? "")
+	// Adding staff (not editing) can pick someone who already has an account.
+	const isAdding = !initialValues
+	const [pickedUser, setPickedUser] = useState<FoundUser | null>(null)
 	const [userRoles, setUserRoles] = useState<string[]>(
 		initialValues?.userRoles ?? []
 	)
@@ -95,6 +103,7 @@ export default function StaffForm({
 		event.preventDefault()
 
 		onSubmit({
+			userId: pickedUser?.id ?? null,
 			name,
 			email,
 			phone,
@@ -108,41 +117,63 @@ export default function StaffForm({
 		<form
 			className="space-y-6"
 			onSubmit={handleSubmit}>
+			{isAdding &&
+				(pickedUser ? (
+					<div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+						<div className="min-w-0">
+							<p className="truncate font-medium">{pickedUser.name}</p>
+							<p className="truncate text-xs text-muted-foreground">
+								{pickedUser.email} · already has an account
+							</p>
+						</div>
+						<Button
+							type="button"
+							size="sm"
+							onClick={() => setPickedUser(null)}>
+							Change
+						</Button>
+					</div>
+				) : (
+					<StaffUserSearch onPick={setPickedUser} />
+				))}
+
 			<div className="grid gap-4 sm:grid-cols-2">
-				<Input
-					label="Name"
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-					required
-				/>
-				<Input
-					label="Email"
-					type="email"
-					value={email}
-					onChange={(event) => setEmail(event.target.value)}
-					required
-				/>
-				<Input
-					label="Phone"
-					type="tel"
-					value={phone}
-					onChange={(event) => setPhone(event.target.value)}
-					required
-				/>
-				<SelectField
-					label="Gender"
-					value={gender}
-					onValueChange={setGender}
-					placeholder="Select gender"
-					required>
-					<SelectItem value="male">Male</SelectItem>
-					<SelectItem value="female">Female</SelectItem>
-				</SelectField>
+				{!pickedUser && (
+					<>
+						<Input
+							label="Name"
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+							required
+						/>
+						<Input
+							label="Email"
+							type="email"
+							value={email}
+							onChange={(event) => setEmail(event.target.value)}
+							required
+						/>
+						<Input
+							label="Phone"
+							type="tel"
+							value={phone}
+							onChange={(event) => setPhone(event.target.value)}
+							required
+						/>
+						<SelectField
+							label="Gender"
+							value={gender}
+							onValueChange={setGender}
+							required>
+							<SelectItem value="male">Male</SelectItem>
+							<SelectItem value="female">Female</SelectItem>
+						</SelectField>
+					</>
+				)}
 				<SelectField
 					label="Kitchen"
 					value={kitchenId}
 					onValueChange={setKitchenId}
-					placeholder="Select kitchen"
 					required>
 					{kitchens?.map((kitchen) => (
 						<SelectItem

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -27,7 +28,15 @@ class Kitchen extends Model
     protected $casts = [
         "delivery_fee" => "float",
         "is_open" => "boolean",
+        "opening_hours" => "array",
     ];
+
+    /**
+     * The days opening_hours is keyed by, Monday first.
+     *
+     * @var array<int, string>
+     */
+    public const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
     protected static function booted(): void
     {
@@ -70,6 +79,15 @@ class Kitchen extends Model
     public function menuItems()
     {
         return $this->hasMany(MenuItem::class);
+    }
+
+    /**
+     * Every category, subcategories included.
+     */
+    public function menuCategories()
+    {
+        return $this->hasMany(MenuCategory::class)
+            ->orderBy("position");
     }
 
     public function orders()
@@ -122,6 +140,79 @@ class Kitchen extends Model
      * "mama-oliech", or "mama-oliech-2" when that's taken. Customers reach
      * the kitchen's menu at /kitchens/{slug}.
      */
+    /**
+     * Whether customers can order now: taking orders is switched on, and
+     * it's within today's hours (or last night's, when they run past
+     * midnight). Without set hours, the switch alone decides.
+     */
+    public function isOpenNow(?CarbonInterface $at = null): bool
+    {
+        $at ??= now();
+
+        return $this->is_open && ($this->opening_hours === null || $this->withinHours($at));
+    }
+
+    /**
+     * When it next opens by its hours, for "Opens Tue 08:00". Null when it
+     * has no set hours or no working days, or is switched off.
+     */
+    public function opensAt(?CarbonInterface $at = null): ?CarbonInterface
+    {
+        $at ??= now();
+
+        if (! $this->is_open || $this->opening_hours === null) {
+            return null;
+        }
+
+        return collect(range(0, 7))
+            ->map(fn (int $offset) => $at->copy()->startOfDay()->addDays($offset))
+            ->map(fn (CarbonInterface $day) => ($hours = $this->hoursOn($day))
+                ? $day->copy()->setTimeFromTimeString($hours["open"])
+                : null)
+            ->filter(fn (?CarbonInterface $opening) => $opening?->greaterThan($at))
+            ->first();
+    }
+
+    /**
+     * The day's hours, or null for a day off.
+     *
+     * @return array{open: string, close: string}|null
+     */
+    public function hoursOn(CarbonInterface $day): ?array
+    {
+        return $this->opening_hours[self::DAYS[$day->dayOfWeekIso - 1]] ?? null;
+    }
+
+    protected function withinHours(CarbonInterface $at): bool
+    {
+        $time = $at->format("H:i");
+        $today = $this->hoursOn($at);
+        $yesterday = $this->hoursOn($at->copy()->subDay());
+
+        $openToday = $today && ($today["close"] > $today["open"]
+            ? $time >= $today["open"] && $time < $today["close"]
+            : $time >= $today["open"]);
+
+        // Last night's hours that run past midnight.
+        $openFromYesterday = $yesterday
+            && $yesterday["close"] <= $yesterday["open"]
+            && $time < $yesterday["close"];
+
+        return $openToday || $openFromYesterday;
+    }
+
+    /**
+     * The kitchen a customer link points at: its id, or its slug for links
+     * shared before kitchens were linked by id.
+     */
+    public static function findForCustomers(string $key): self
+    {
+        return static::query()
+            ->whereKey($key)
+            ->orWhere("slug", $key)
+            ->firstOrFail();
+    }
+
     public static function uniqueSlug(string $name, ?string $ignoreId = null): string
     {
         $base = Str::of($name)

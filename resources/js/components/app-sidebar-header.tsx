@@ -23,17 +23,19 @@ import {
 	getAvailablePortals,
 	getPortalHref,
 	getPortalVisual,
+	type PortalKind,
 } from "@/lib/portal-context"
 import { cn } from "@/lib/utils"
-import { Check, ChevronDown, Shield, Store } from "lucide-react"
+import { Check, ChevronDown, Shield, ShoppingBag, Store } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import type { BreadcrumbItem as BreadcrumbItemType } from "@/types"
 import { NotificationsBell } from "@/components/notifications-bell"
 import { useKitchenOptions } from "@/queries/kitchens"
 
-const portalIcons: Record<"super" | "admin", LucideIcon> = {
+const portalIcons: Record<PortalKind, LucideIcon> = {
 	super: Shield,
 	admin: Store,
+	customer: ShoppingBag,
 }
 
 export function AppSidebarHeader({
@@ -82,7 +84,7 @@ export function AppSidebarHeader({
 						<SelectTrigger
 							className="w-40"
 							size="sm">
-							<SelectValue placeholder="All" />
+							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value="All">All kitchens</SelectItem>

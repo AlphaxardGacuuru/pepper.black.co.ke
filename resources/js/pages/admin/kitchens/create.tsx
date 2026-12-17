@@ -35,7 +35,7 @@ export default function KitchensCreatePage() {
 					description: "Now add what's on your menu.",
 				})
 				setSelectedKitchenId(response.data.id)
-				navigate({ to: "/admin/menu/create" })
+				navigate({ href: `/admin/menu?kitchenId=${response.data.id}&add=1` })
 			},
 			onError: (error) => {
 				setErrors(fieldErrors(error))

@@ -17,6 +17,7 @@ import {
 	SidebarMenuSubItem,
 	useSidebar,
 } from "@/components/ui/sidebar"
+import { AVATAR_ALIGNED_ITEM } from "@/components/nav-user"
 import { useApp } from "@/contexts/AppContext"
 import { useCurrentUrl } from "@/hooks/use-current-url"
 import type { NavEntry, NavGroup, NavItem } from "@/types"
@@ -86,7 +87,8 @@ export function NavMain({ items = [] }: { items: NavEntry[] }) {
 								<SidebarMenuButton
 									asChild
 									isActive={isCurrentOrParentUrl(item.href)}
-									tooltip={{ children: item.title }}>
+									tooltip={{ children: item.title }}
+									className={AVATAR_ALIGNED_ITEM}>
 									<Link
 										variant="unstyled"
 										href={toUrl(item.href)}
@@ -115,6 +117,7 @@ export function NavMain({ items = [] }: { items: NavEntry[] }) {
 									<SidebarMenuButton
 										isActive={isGroupActive}
 										tooltip={{ children: item.title }}
+										className={AVATAR_ALIGNED_ITEM}
 										onClick={() => state === "collapsed" && setOpen(true)}>
 										{item.icon && <item.icon />}
 										<span>{item.title}</span>

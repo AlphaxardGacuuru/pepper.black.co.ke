@@ -187,8 +187,8 @@ export default function LucideIconPicker({
 									<Input
 										type="search"
 										value={query}
+										label="Search (icon name)"
 										onChange={(event) => onSearchChange(event.target.value)}
-										placeholder="Search Icon"
 										className="mb-3"
 									/>
 

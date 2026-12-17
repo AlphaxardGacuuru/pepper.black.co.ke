@@ -32,7 +32,6 @@ class MenuItemFactory extends Factory
                 "Samosa",
                 "Rice & beans",
             ]),
-            "category" => fake()->randomElement(["Meals", "Snacks", "Drinks"]),
             "description" => fake()->sentence(),
             "price" => fake()->randomElement([20, 50, 80, 120, 150, 250, 350]),
             "is_available" => true,

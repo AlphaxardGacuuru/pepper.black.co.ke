@@ -23,9 +23,7 @@ class StoreOrderRequest extends FormRequest
 
     public function kitchen(): Kitchen
     {
-        return once(fn () => Kitchen::query()
-            ->where("slug", $this->route("slug"))
-            ->firstOrFail());
+        return once(fn () => Kitchen::findForCustomers($this->route("kitchen")));
     }
 
     /**
@@ -73,7 +71,7 @@ class StoreOrderRequest extends FormRequest
                     return;
                 }
 
-                if (! $this->kitchen()->is_open) {
+                if (! $this->kitchen()->isOpenNow()) {
                     $validator->errors()->add("items", $this->kitchen()->name . " isn't taking orders right now.");
 
                     return;

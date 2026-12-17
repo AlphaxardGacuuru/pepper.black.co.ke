@@ -53,6 +53,49 @@ class StaffService extends Service
         return new StaffResource($staff);
     }
 
+    /**
+     * Users whose name, email or phone matches, for adding as staff. Only
+     * enough to recognise them: the name, a masked email and the avatar,
+     * so kitchen owners can't collect customers' contacts.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function searchUsers(Request $request): array
+    {
+        $search = str($request->input("search"))
+            ->squish()
+            ->toString();
+
+        return User::query()
+            ->whereKeyNot($request->user()->id)
+            ->where(fn (Builder $query) => $query
+                ->where("name", "LIKE", "%{$search}%")
+                ->orWhere("email", "LIKE", "{$search}%")
+                ->orWhere("phone", "LIKE", "%{$search}%"))
+            ->orderBy("name")
+            ->limit(10)
+            ->get()
+            ->map(fn (User $user) => [
+                "id" => $user->id,
+                "name" => $user->name,
+                "email" => self::maskEmail($user->email),
+                "avatar" => $user->avatar,
+            ])
+            ->all();
+    }
+
+    /**
+     * "jane.doe@gmail.com" becomes "ja•••@gmail.com".
+     */
+    public static function maskEmail(string $email): string
+    {
+        return str($email)
+            ->before("@")
+            ->limit(2, "")
+            ->append("•••@", str($email)->after("@"))
+            ->toString();
+    }
+
     /*
      * Store
      */
@@ -66,7 +109,9 @@ class StaffService extends Service
             return [false, "Pick one of your kitchens", "", 422];
         }
 
-        $staffQuery = User::where("email", $request->email);
+        $staffQuery = $request->filled("userId")
+            ? User::whereKey($request->input("userId"))
+            : User::where("email", $request->email);
 
         // Check if User exists
         $doesntExist = $staffQuery->doesntExist();

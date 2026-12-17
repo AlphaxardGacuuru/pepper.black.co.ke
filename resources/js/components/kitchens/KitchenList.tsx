@@ -1,4 +1,12 @@
-import { Check, Copy, ExternalLink, MapPin, Phone, Plus, Store } from "lucide-react"
+import {
+	Check,
+	Copy,
+	ExternalLink,
+	MapPin,
+	Phone,
+	Plus,
+	Store,
+} from "lucide-react"
 import ConfirmButton from "@/components/kitchens/ConfirmButton"
 import { kes } from "@/components/kitchens/amounts"
 import HeroHeading from "@/components/hero-heading"
@@ -18,6 +26,7 @@ import {
 	useUpdateKitchen,
 	type Kitchen,
 } from "@/queries/kitchens"
+import { opensAtText } from "@/lib/opening-hours"
 
 /** Open/closed straight from the list, so closing up is one tap. */
 function OpenSwitch({ kitchen }: { kitchen: Kitchen }) {
@@ -65,8 +74,16 @@ function KitchenCard({ kitchen }: { kitchen: Kitchen }) {
 						</p>
 					</div>
 					<div className="flex items-center gap-2">
-						<Badge variant={kitchen.isOpen ? "default" : "secondary"}>
-							{kitchen.isOpen ? "Open" : "Closed"}
+						<Badge
+							variant={kitchen.isOpenNow ? "default" : "secondary"}
+							title={
+								kitchen.isOpen && !kitchen.isOpenNow
+									? "Taking orders, but outside its hours"
+									: undefined
+							}>
+							{kitchen.isOpenNow
+								? "Open"
+								: (opensAtText(kitchen.opensAt) ?? "Closed")}
 						</Badge>
 						<OpenSwitch kitchen={kitchen} />
 					</div>

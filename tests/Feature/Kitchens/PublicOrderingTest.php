@@ -74,6 +74,43 @@ class PublicOrderingTest extends TestCase
         $this->assertEqualsCanonicalizing(['Pilau', 'Chapati'], $names);
     }
 
+    public function test_a_kitchen_is_linked_by_its_id_and_old_slug_links_still_work(): void
+    {
+        $this
+            ->getJson("/api/public/kitchens/{$this->kitchen->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $this->kitchen->id)
+            ->assertJsonPath('data.name', 'Tamu Bites');
+
+        $this
+            ->getJson('/api/public/kitchens/tamu-bites')
+            ->assertOk()
+            ->assertJsonPath('data.id', $this->kitchen->id);
+    }
+
+    public function test_anyone_sees_every_kitchen_open_ones_first(): void
+    {
+        $this->kitchenFor($this->owner(), ['name' => 'Akinyi Eats', 'is_open' => false]);
+        $this->kitchenFor($this->owner(), ['name' => 'Zawadi Grill', 'is_open' => true]);
+        $this->menuItemFor($this->kitchen, ['name' => 'Sold out', 'is_available' => false]);
+
+        $this
+            ->getJson('/api/public/kitchens')
+            ->assertOk()
+            ->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.0.name', 'Tamu Bites')
+            ->assertJsonPath('data.0.itemsCount', 2)
+            ->assertJsonPath('data.1.name', 'Zawadi Grill')
+            ->assertJsonPath('data.2.name', 'Akinyi Eats')
+            ->assertJsonPath('data.2.isOpen', false)
+            ->assertJsonMissingPath('data.0.userId');
+
+        $this
+            ->getJson('/api/public/kitchens?search=zawadi')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+    }
+
     public function test_an_unknown_kitchen_is_not_found(): void
     {
         $this->getJson('/api/public/kitchens/nowhere')

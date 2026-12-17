@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\AiUsageController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FilePondController;
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\MenuCategoryController;
 use App\Http\Controllers\MenuItemController;
+use App\Http\Controllers\MenuPhotoController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrderController;
@@ -14,6 +18,7 @@ use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\SupportInboxController;
 use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
@@ -41,13 +46,39 @@ Route::middleware('auth:sanctum')->group(function() {
 
     Route::get('auth', [UserController::class, 'auth']);
 
+    // Before the resources, so "reorder" isn't read as an id.
+    Route::put('menu-categories/reorder', [MenuCategoryController::class, 'reorder']);
+    Route::put('menu-items/reorder', [MenuItemController::class, 'reorder']);
+    Route::post('menu-items/{id}/duplicate', [MenuItemController::class, 'duplicate'])
+        ->whereUuid('id');
+    Route::post('menu-items/photos/suggest', [MenuPhotoController::class, 'suggest'])
+        ->middleware('throttle:20,1');
+
+    Route::apiResource('menu-categories', MenuCategoryController::class)->except(['show']);
+
+    Route::get('staff/users', [StaffController::class, 'users']);
+
     Route::apiResources([
         "kitchens" => KitchenController::class,
         "menu-items" => MenuItemController::class,
         "staff" => StaffController::class,
         "notifications" => NotificationController::class,
-        "support-tickets" => SupportTicketController::class,
     ]);
+
+    /*
+    * Support: the user's one help chat, answered by the AI assistant
+    */
+    Route::get('support-tickets/mine', [SupportTicketController::class, 'mine']);
+    Route::post('support-tickets', [SupportTicketController::class, 'store'])
+        ->middleware('throttle:6,1');
+    Route::get('support-tickets/pending', [SupportTicketController::class, 'pending']);
+    Route::get('support-tickets/{id}', [SupportTicketController::class, 'show'])
+        ->whereUuid('id');
+    Route::post('support-tickets/{id}/messages', [SupportTicketController::class, 'storeMessage'])
+        ->whereUuid('id')
+        ->middleware('throttle:10,1');
+    Route::post('support-tickets/{id}/close', [SupportTicketController::class, 'close'])
+        ->whereUuid('id');
 
     Route::apiResource('orders', OrderController::class)->only(['index', 'show', 'update']);
 
@@ -90,6 +121,22 @@ Route::middleware(['auth:sanctum', 'super-admin'])->group(function() {
     Route::apiResource('settings', SettingController::class)->except(['index', 'show']);
     Route::get('referrals', [ReferralController::class, 'index']);
     Route::get('super/dashboard', [DashboardController::class, 'platform']);
+
+    /*
+    * Support inbox and what the AI agents cost
+    */
+    Route::prefix('super')
+        ->group(function() {
+            Route::get('support-tickets', [SupportInboxController::class, 'index']);
+            Route::get('support-tickets/drafts/{id}', [SupportInboxController::class, 'showDraft']);
+            Route::get('support-tickets/{supportTicket}', [SupportInboxController::class, 'show']);
+            Route::post('support-tickets/{supportTicket}/messages', [SupportInboxController::class, 'storeMessage']);
+            Route::post('support-tickets/{supportTicket}/drafts', [SupportInboxController::class, 'draft']);
+            Route::put('support-tickets/{supportTicket}/status', [SupportInboxController::class, 'updateStatus']);
+
+            Route::get('ai-usage', [AiUsageController::class, 'index']);
+            Route::put('ai-usage/settings', [AiUsageController::class, 'updateSettings']);
+        });
 });
 
 /*
@@ -98,11 +145,23 @@ Route::middleware(['auth:sanctum', 'super-admin'])->group(function() {
  */
 Route::prefix('public')
     ->group(function() {
-        Route::get('kitchens/{slug}', [PublicKitchenController::class, 'show']);
-        Route::post('kitchens/{slug}/orders', [PublicKitchenController::class, 'storeOrder'])
+        Route::get('kitchens', [PublicKitchenController::class, 'index']);
+        Route::get('kitchens/{kitchen}', [PublicKitchenController::class, 'show']);
+        Route::post('kitchens/{kitchen}/orders', [PublicKitchenController::class, 'storeOrder'])
             ->middleware('throttle:10,1');
         Route::get('orders/{id}', [PublicKitchenController::class, 'showOrder'])
             ->whereUuid('id');
+    });
+
+/*
+ * Customer portal: the orders the user placed while signed in
+ */
+Route::prefix('customer')
+    ->middleware('auth:sanctum')
+    ->controller(CustomerController::class)
+    ->group(function() {
+        Route::get('dashboard', 'dashboard');
+        Route::get('orders', 'orders');
     });
 
 /*
@@ -114,6 +173,10 @@ Route::prefix('filepond')
     ->group(function() {
         // User (self or super admin; checked in the controller)
         Route::post('avatar/{id}', 'updateAvatar');
+
+        // Temporary uploads a record claims when it's saved (menu photos)
+        Route::post('uploads', 'storeUpload');
+        Route::delete('uploads/{id}', 'destroyUpload');
 
         // Support Tickets (uploader only, for deletes)
         Route::post('support-tickets/attachments', 'storeSupportTicketAttachment');

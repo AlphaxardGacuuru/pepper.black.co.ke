@@ -12,7 +12,7 @@ class PwaTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('rel="manifest" href="/manifest.webmanifest"', false);
-        $response->assertSee('name="theme-color" content="#171717"', false);
+        $response->assertSee('name="theme-color" content="#FC6C26"', false);
         $response->assertSee('name="mobile-web-app-capable" content="yes"', false);
     }
 

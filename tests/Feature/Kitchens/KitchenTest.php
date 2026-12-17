@@ -36,14 +36,15 @@ class KitchenTest extends TestCase
     {
         $owner = $this->owner();
 
-        $this->actingAs($owner, 'sanctum')
+        $response = $this->actingAs($owner, 'sanctum')
             ->postJson('/api/kitchens', $this->payload())
             ->assertCreated()
             ->assertJsonPath('data.name', "Mama Oliech's Kitchen")
             ->assertJsonPath('data.slug', 'mama-oliechs-kitchen')
             ->assertJsonPath('data.deliveryFee', 30)
-            ->assertJsonPath('data.isOpen', true)
-            ->assertJsonPath('data.url', url('/kitchens/mama-oliechs-kitchen'));
+            ->assertJsonPath('data.isOpen', true);
+
+        $response->assertJsonPath('data.url', url('/kitchens/' . $response->json('data.id')));
 
         $this->assertDatabaseHas('kitchens', [
             'user_id' => $owner->id,

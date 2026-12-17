@@ -8,6 +8,7 @@ use App\Http\Resources\OrderResource;
 use App\Models\Kitchen;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -108,17 +109,20 @@ class OrderService extends Service
     }
 
     /**
-     * Place a customer's order: copy each item's name and price from the
+     * Place a customer's order: copy each item's name (with its
+     * subcategory, MenuItem::orderName()) and price from the
      * menu, add the kitchen's delivery fee, and number it after the
      * kitchen's last order. The request has checked the kitchen is open
-     * and every item is on its menu and available.
+     * and every item is on its menu and available. A signed-in customer's
+     * order is linked to them so it shows in their customer portal.
      *
      * @param  array{customerName: string, customerPhone: string, customerEmail?: ?string, houseNumber: string, notes?: ?string, paymentMethod: string, items: array<int, array{menuItemId: string, quantity: int}>}  $data
      */
-    public function place(Kitchen $kitchen, array $data): Order
+    public function place(Kitchen $kitchen, array $data, ?User $customer = null): Order
     {
-        $order = DB::transaction(function() use ($kitchen, $data): Order {
+        $order = DB::transaction(function() use ($kitchen, $data, $customer): Order {
             $menuItems = MenuItem::query()
+                ->with("menuCategory:id,parent_id,name")
                 ->where("kitchen_id", $kitchen->id)
                 ->whereIn("id", collect($data["items"])->pluck("menuItemId"))
                 ->get()
@@ -127,7 +131,7 @@ class OrderService extends Service
             $lines = collect($data["items"])
                 ->map(fn (array $item): array => [
                     "menu_item_id" => $item["menuItemId"],
-                    "name" => $menuItems[$item["menuItemId"]]->name,
+                    "name" => $menuItems[$item["menuItemId"]]->orderName(),
                     "price" => (float) $menuItems[$item["menuItemId"]]->price,
                     "quantity" => (int) $item["quantity"],
                     "subtotal" => round($menuItems[$item["menuItemId"]]->price * $item["quantity"], 2),
@@ -142,6 +146,7 @@ class OrderService extends Service
 
             $order = new Order;
             $order->kitchen_id = $kitchen->id;
+            $order->user_id = $customer?->id;
             $order->number = ($lastNumber ?? 0) + 1;
             $order->customer_name = $data["customerName"];
             $order->customer_phone = $data["customerPhone"];

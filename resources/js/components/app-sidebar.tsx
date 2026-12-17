@@ -7,12 +7,14 @@ import {
 	Home,
 	KeyRound,
 	LayoutDashboard,
+	LifeBuoy,
 	Settings,
 	Share2,
 	ShieldCheck,
+	Sparkles,
+	ShoppingBag,
 	Store,
 	Telescope,
-	Ticket,
 	UserCog,
 	Users,
 	UtensilsCrossed,
@@ -44,9 +46,9 @@ export const mainNavItems: NavEntry[] = [
 		icon: Home,
 	},
 	{
-		title: "Orders",
-		href: "/admin/orders",
-		icon: ClipboardList,
+		title: "Kitchens",
+		href: "/admin/kitchens",
+		icon: Store,
 	},
 	{
 		title: "Menu",
@@ -54,9 +56,9 @@ export const mainNavItems: NavEntry[] = [
 		icon: UtensilsCrossed,
 	},
 	{
-		title: "Kitchens",
-		href: "/admin/kitchens",
-		icon: Store,
+		title: "Orders",
+		href: "/admin/orders",
+		icon: ClipboardList,
 	},
 	{
 		title: "Staff",
@@ -69,9 +71,9 @@ export const mainNavItems: NavEntry[] = [
 		icon: ShieldCheck,
 	},
 	{
-		title: "Support tickets",
-		href: "/admin/support-tickets",
-		icon: Ticket,
+		title: "Help & support",
+		href: "/admin/support",
+		icon: LifeBuoy,
 	},
 ]
 
@@ -103,9 +105,14 @@ export const superNavItems: NavEntry[] = [
 		icon: Share2,
 	},
 	{
-		title: "Support tickets",
-		href: "/super/support-tickets",
-		icon: Ticket,
+		title: "Support",
+		href: "/super/support",
+		icon: LifeBuoy,
+	},
+	{
+		title: "AI usage",
+		href: "/super/ai-usage",
+		icon: Sparkles,
 	},
 	{
 		title: "Monitoring",
@@ -135,6 +142,25 @@ export const superNavItems: NavEntry[] = [
 		title: "Settings",
 		href: "/super/settings",
 		icon: Settings,
+	},
+]
+
+/** The customer portal: the user's own orders and support. */
+export const customerNavItems: NavEntry[] = [
+	{
+		title: "Dashboard",
+		href: "/customer/dashboard",
+		icon: Home,
+	},
+	{
+		title: "My orders",
+		href: "/customer/orders",
+		icon: ShoppingBag,
+	},
+	{
+		title: "Help & support",
+		href: "/customer/support",
+		icon: LifeBuoy,
 	},
 ]
 
@@ -182,12 +208,13 @@ export function AppSidebar() {
 			<SidebarContent>
 				{currentPortal === "admin" && <NavMain items={mainNavItems} />}
 				{currentPortal === "super" && <NavMain items={superNavItems} />}
+				{currentPortal === "customer" && <NavMain items={customerNavItems} />}
 			</SidebarContent>
 
 			<SidebarFooter>
 				<NavFooter
 					items={footerNavItems}
-					className="mt-auto"
+					className="mt-auto p-0"
 				/>
 				<NavUser />
 			</SidebarFooter>

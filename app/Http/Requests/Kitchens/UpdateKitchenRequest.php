@@ -37,6 +37,7 @@ class UpdateKitchenRequest extends FormRequest
             "description" => ["nullable", "string", "max:1000"],
             "deliveryFee" => ["sometimes", "nullable", "numeric", "min:0"],
             "isOpen" => ["sometimes", "boolean"],
+            ...StoreKitchenRequest::openingHoursRules(),
         ];
     }
 }

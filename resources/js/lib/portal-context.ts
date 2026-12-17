@@ -9,7 +9,7 @@ const clientRoutePaths = buildClientRoutePathSet(
 	"../pages/"
 )
 
-export type PortalKind = "super" | "admin"
+export type PortalKind = "super" | "admin" | "customer"
 
 type PortalVisual = {
 	kind: PortalKind
@@ -20,30 +20,46 @@ type PortalVisual = {
 	badgeClass: string
 }
 
+/** Every portal's header and switcher badge share the brand's primary colour. */
+const PRIMARY_HEADER_CLASS =
+	"bg-primary/10 dark:border-primary/30 dark:bg-primary/10"
+const PRIMARY_BADGE_CLASS =
+	"border-primary/30 bg-primary/10 text-primary dark:border-primary/30 dark:bg-primary/15"
+
 const portalVisuals: Record<PortalKind, PortalVisual> = {
 	super: {
 		kind: "super",
 		label: "Super",
 		defaultHref: "/super/dashboard",
-		headerClass: "bg-amber-50/85 dark:border-amber-500/30 dark:bg-amber-950/20",
+		headerClass: PRIMARY_HEADER_CLASS,
 		shellClass: "bg-background",
-		badgeClass:
-			"border-amber-300/70 bg-amber-100/85 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-100",
+		badgeClass: PRIMARY_BADGE_CLASS,
 	},
 	admin: {
 		kind: "admin",
 		label: "Admin",
 		defaultHref: "/admin/dashboard",
-		headerClass: "bg-sky-100 dark:border-sky-500/30 dark:bg-sky-950/20",
+		headerClass: PRIMARY_HEADER_CLASS,
 		shellClass: "bg-background",
-		badgeClass:
-			"border-sky-300/70 bg-sky-100/85 text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-100",
+		badgeClass: PRIMARY_BADGE_CLASS,
+	},
+	customer: {
+		kind: "customer",
+		label: "Customer",
+		defaultHref: "/customer/dashboard",
+		headerClass: PRIMARY_HEADER_CLASS,
+		shellClass: "bg-background",
+		badgeClass: PRIMARY_BADGE_CLASS,
 	},
 }
 
 export function detectPortal(pathname: string): PortalKind {
 	if (pathname.startsWith("/super")) {
 		return "super"
+	}
+
+	if (pathname.startsWith("/customer")) {
+		return "customer"
 	}
 
 	return "admin"
@@ -59,9 +75,9 @@ export function homePortalHref(): string {
 }
 
 /**
- * Portals the switcher offers: super (super admins) and admin (everyone,
- * any user can run a kitchen). The current portal is always listed so the
- * switcher never hides where you are.
+ * Portals the switcher offers: super (super admins), admin (everyone, any
+ * user can run a kitchen) and customer (everyone, any user can order). The
+ * current portal is always listed so the switcher never hides where you are.
  */
 export function getAvailablePortals(
 	auth: User | undefined,
@@ -79,7 +95,7 @@ export function getAvailablePortals(
 		portals.push("super")
 	}
 
-	portals.push("admin")
+	portals.push("admin", "customer")
 
 	if (!portals.includes(currentPortal)) {
 		portals.push(currentPortal)
@@ -97,7 +113,7 @@ export function getPortalHref(
 		currentPathWithoutQuery.split("#")[0] ?? currentPathWithoutQuery
 
 	const switchedPath = currentPathWithoutHash.replace(
-		/^\/(super|admin)(?=\/|$)/,
+		/^\/(super|admin|customer)(?=\/|$)/,
 		`/${targetPortal}`
 	)
 

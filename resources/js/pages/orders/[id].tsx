@@ -9,8 +9,16 @@ import { PAYMENT_METHOD_LABELS, type OrderStatus } from "@/queries/orders"
 import { usePublicOrder } from "@/queries/public"
 
 const STEPS: { status: OrderStatus; label: string; detail: string }[] = [
-	{ status: "pending", label: "Order placed", detail: "Waiting for the kitchen" },
-	{ status: "preparing", label: "Preparing", detail: "Your food is being made" },
+	{
+		status: "pending",
+		label: "Order placed",
+		detail: "Waiting for the kitchen",
+	},
+	{
+		status: "preparing",
+		label: "Preparing",
+		detail: "Your food is being made",
+	},
 	{
 		status: "out_for_delivery",
 		label: "On the way",
@@ -88,9 +96,12 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 											<span
 												className={cn(
 													"flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold",
-													isDone && "border-primary bg-primary text-primary-foreground",
+													isDone &&
+														"border-primary bg-primary text-primary-foreground",
 													isCurrent && "border-primary text-primary",
-													!isDone && !isCurrent && "border-muted text-muted-foreground"
+													!isDone &&
+														!isCurrent &&
+														"border-muted text-muted-foreground"
 												)}>
 												{isDone ? <Check className="size-4" /> : index + 1}
 											</span>
@@ -168,7 +179,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 						Call {order.kitchen.name}
 					</a>
 					<Link
-						href={`/kitchens/${order.kitchen.slug}`}
+						href={`/kitchens/${order.kitchen.id}`}
 						variant="solid"
 						text="Order again"
 					/>

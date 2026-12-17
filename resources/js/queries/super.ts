@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
+import type { SupportTicket, SupportTicketStatus } from "@/queries/support"
 
 /** Laravel paginator meta (resource collections and the hand-built ones). */
 export type PageMeta = {
@@ -163,5 +164,168 @@ export function useSuperReferrals(search = "", page = 1) {
 				params: { name: search || undefined, page },
 			}).then((res) => res.data),
 		placeholderData: (previous) => previous,
+	})
+}
+
+// ─── Support inbox ───────────────────────────────────────────────────────────
+
+export type SuperSupportTicketsPage = {
+	data: SupportTicket[]
+	meta: PageMeta & {
+		counts: Record<SupportTicketStatus, number>
+	}
+}
+
+export function useSuperSupportTickets(
+	status: SupportTicketStatus | null,
+	page: number
+) {
+	return useQuery({
+		queryKey: ["super", "support-tickets", status, page],
+		queryFn: () =>
+			Axios.get<SuperSupportTicketsPage>("api/super/support-tickets", {
+				params: { status: status ?? undefined, page },
+			}).then((res) => res.data),
+		placeholderData: (previous) => previous,
+		refetchInterval: 30_000,
+	})
+}
+
+export function useSuperSupportTicket(id: string | null) {
+	return useQuery({
+		queryKey: ["super", "support-tickets", "show", id],
+		queryFn: () =>
+			Axios.get<{ data: SupportTicket }>(
+				`api/super/support-tickets/${id}`
+			).then((res) => res.data.data),
+		enabled: Boolean(id),
+		refetchInterval: 15_000,
+	})
+}
+
+function useSuperSupportTicketMutation<Variables>(
+	request: (variables: Variables) => Promise<SupportTicket>
+) {
+	const queryClient = useQueryClient()
+
+	return useMutation({
+		mutationFn: request,
+		onSuccess: (ticket) => {
+			queryClient.setQueryData(
+				["super", "support-tickets", "show", ticket.id],
+				ticket
+			)
+			queryClient.invalidateQueries({ queryKey: ["super", "support-tickets"] })
+		},
+	})
+}
+
+export function useReplyToSupportTicket(id: string) {
+	return useSuperSupportTicketMutation((message: string) =>
+		Axios.post<{ data: SupportTicket }>(
+			`api/super/support-tickets/${id}/messages`,
+			{ message }
+		).then((res) => res.data.data)
+	)
+}
+
+export function useUpdateSupportTicketStatus(id: string) {
+	return useSuperSupportTicketMutation((status: SupportTicketStatus) =>
+		Axios.put<{ data: SupportTicket }>(
+			`api/super/support-tickets/${id}/status`,
+			{ status }
+		).then((res) => res.data.data)
+	)
+}
+
+type SupportDraft =
+	| { status: "pending" }
+	| { status: "drafted"; draft: string }
+	| { status: "failed"; error: string }
+
+/** How often, and for how long, the inbox checks for a queued draft. */
+const SUPPORT_DRAFT_POLL_MS = 2000
+const SUPPORT_DRAFT_GIVE_UP_MS = 120_000
+
+/**
+ * Have the AI draft the team's next reply on a ticket. The draft is
+ * written in a queued job, so this polls for it until it's ready.
+ */
+export function useDraftSupportReply(id: string) {
+	return useMutation({
+		mutationFn: async () => {
+			const draftId = await Axios.post<{ data: { id: string } }>(
+				`api/super/support-tickets/${id}/drafts`
+			).then((res) => res.data.data.id)
+
+			const giveUpAt = Date.now() + SUPPORT_DRAFT_GIVE_UP_MS
+
+			while (Date.now() < giveUpAt) {
+				await new Promise((resolve) => setTimeout(resolve, SUPPORT_DRAFT_POLL_MS))
+
+				const result = await Axios.get<{ data: SupportDraft }>(
+					`api/super/support-tickets/drafts/${draftId}`
+				).then((res) => res.data.data)
+
+				if (result.status === "drafted") {
+					return result.draft
+				}
+
+				if (result.status === "failed") {
+					throw new Error(result.error)
+				}
+			}
+
+			throw new Error("The draft is taking too long. Try again.")
+		},
+	})
+}
+
+// ─── AI usage ────────────────────────────────────────────────────────────────
+
+export type AiUsageTotals = {
+	requests: number
+	supportReplies: number
+	inputTokens: number
+	outputTokens: number
+	costMicros: number
+}
+
+export type AiUsageUser = AiUsageTotals & {
+	userId: string
+	name: string
+	email: string
+}
+
+export type AiUsageReport = {
+	/** The month the report covers, as "YYYY-MM". */
+	month: string
+	/** Whether AI agents (the support assistant) may run. */
+	agentsEnabled: boolean
+	users: AiUsageUser[]
+	totals: AiUsageTotals
+}
+
+/** AI requests, tokens and cost per user for a month ("YYYY-MM"). */
+export function useSuperAiUsage(month: string) {
+	return useQuery({
+		queryKey: ["super", "ai-usage", month],
+		queryFn: () =>
+			Axios.get<AiUsageReport>("api/super/ai-usage", {
+				params: { month },
+			}).then((res) => res.data),
+		placeholderData: (previous) => previous,
+	})
+}
+
+export function useUpdateAiAgentsEnabled() {
+	const queryClient = useQueryClient()
+
+	return useMutation({
+		mutationFn: (agentsEnabled: boolean) =>
+			Axios.put("api/super/ai-usage/settings", { agentsEnabled }),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["super", "ai-usage"] })
+		},
 	})
 }

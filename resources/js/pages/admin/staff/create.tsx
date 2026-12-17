@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useMutation } from "@tanstack/react-query"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import InviteStaffButton from "@/components/staff/InviteStaffButton"
 import StaffForm, { type StaffFormValues } from "@/components/staff/StaffForm"
 import Axios from "@/lib/axios"
 import toast from "@/lib/toast"
@@ -27,7 +28,10 @@ export default function StaffCreatePage() {
 	return (
 		<Card className="mx-auto max-w-3xl">
 			<CardHeader>
-				<CardTitle>Add staff member</CardTitle>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<CardTitle>Add staff member</CardTitle>
+					<InviteStaffButton />
+				</div>
 			</CardHeader>
 			<CardContent>
 				<StaffForm

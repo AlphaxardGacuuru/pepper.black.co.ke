@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SupportTicketStatus;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -10,7 +11,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A request for help from a kitchen owner or staff member to Black.
+ * A user's one help chat with Black Pepper, holding their whole history.
+ * The AI assistant answers, and hands it to a person when it can't help.
  */
 class SupportTicket extends Model
 {
@@ -20,6 +22,9 @@ class SupportTicket extends Model
 
     protected $casts = [
         'attachments' => 'array',
+        'user_read_at' => 'datetime',
+        'agent_read_at' => 'datetime',
+        'opened_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -51,6 +56,56 @@ class SupportTicket extends Model
     }
 
     /*
+    * Scopes
+    */
+
+    /** Tickets with a reply the customer hasn't opened yet. */
+    public function scopeUnreadByCustomer(Builder $query): Builder
+    {
+        return $query->whereHas('messages', fn (Builder $query) => $query->unreadByCustomer());
+    }
+
+    /**
+     * Tickets waiting on a person: handed over and not answered yet, or
+     * answered but the customer has written again since.
+     */
+    public function scopeWaitingOnPerson(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query) => $query->where('status', SupportTicketStatus::NEEDS_AGENT->value)
+            ->orWhere(fn (Builder $query) => $query->where('status', SupportTicketStatus::IN_PROGRESS->value)
+                ->whereHas('latestMessage', fn (Builder $query) => $query->where('author', SupportTicketMessage::AUTHOR_USER))));
+    }
+
+    /**
+     * Record that the customer has seen the conversation.
+     */
+    public function markReadByCustomer(): void
+    {
+        $this->markRead('user_read_at');
+    }
+
+    /**
+     * Record that the support team has seen the conversation, for the
+     * "Seen" receipt under the customer's messages.
+     */
+    public function markReadByAgent(): void
+    {
+        $this->markRead('agent_read_at');
+    }
+
+    /**
+     * Skips the timestamps so reading doesn't bump the ticket up the
+     * support inbox.
+     */
+    private function markRead(string $column): void
+    {
+        $this->timestamps = false;
+        $this->forceFill([$column => now()])
+            ->save();
+        $this->timestamps = true;
+    }
+
+    /*
     * Relationships
     */
 
@@ -64,18 +119,18 @@ class SupportTicket extends Model
         return $this->belongsTo(Kitchen::class);
     }
 
-    /**
-     * The user's own tickets, or every ticket for the Super Admin in the
-     * super portal.
-     *
-     * @param  Builder<SupportTicket>  $query
-     */
-    public function scopeAccessibleBy(Builder $query, User $user): void
+    public function messages()
     {
-        if ($user->isSuperAdminForPortal()) {
-            return;
-        }
+        // Ids are ordered UUIDs, which breaks ties between messages created
+        // in the same second.
+        return $this->hasMany(SupportTicketMessage::class)
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
 
-        $query->where("user_id", $user->id);
+    public function latestMessage()
+    {
+        return $this->hasOne(SupportTicketMessage::class)
+            ->latestOfMany(['created_at', 'id']);
     }
 }

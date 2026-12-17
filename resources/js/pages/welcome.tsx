@@ -244,6 +244,13 @@ export default function Welcome() {
 							<ArrowRight className="size-4" />
 						</Link>
 						<Link
+							href="/kitchens"
+							variant="outline"
+							size="lg">
+							<Store className="size-4" />
+							View kitchens
+						</Link>
+						<Link
 							href="#how-it-works"
 							variant="outline"
 							size="lg"

@@ -132,6 +132,14 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
     }
 
     /**
+     * Orders the user placed as a customer, while signed in.
+     */
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    /**
      * Route notifications for the Vonage channel.
      *
      * @return string
@@ -153,13 +161,14 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
     /**
      * Determine whether this user may use the global data scope in the
      * current portal. The admin portal always shows the user's own
-     * kitchens, even to the Super Admin.
+     * kitchens and the customer portal their own orders and tickets, even
+     * to the Super Admin.
      */
     public function isSuperAdminForPortal(?string $portal = null): bool
     {
         $portal ??= request()->header("X-Portal");
 
-        return $this->isSuperAdmin() && $portal !== "admin";
+        return $this->isSuperAdmin() && ! in_array($portal, ["admin", "customer"], true);
     }
 
     /**
