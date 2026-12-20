@@ -103,7 +103,7 @@ export function clearStoredReferralCode(): void {
 	}
 }
 
-/** `login/google/redirect`, carrying the stored referral when there is one. */
+/** `/login/google/redirect`, carrying the stored referral when there is one. */
 export function withReferral(url: string): string {
 	const code = getStoredReferralCode()
 

@@ -26,7 +26,7 @@ type Props = {
 
 export default function Register({
 	canGoogleLogin = true,
-	googleLoginUrl = "login/google/redirect",
+	googleLoginUrl = "/login/google/redirect",
 }: Props) {
 	const props = useApp()
 	const navigate = useNavigate()

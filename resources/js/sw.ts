@@ -181,8 +181,23 @@ registerRoute(
 // waits on the network. Kept for a month so the app still opens while offline.
 const NAVIGATION_CACHE = "navigation"
 
+// Pages Laravel answers itself (Google sign-in's hop to Google and back,
+// redirects, unsubscribe links, Telescope and Pulse). The app shell has no
+// route for them, so serving it here shows the 404 page instead.
+const SERVER_PAGES = [
+	/^\/login\/[^/]+\/(redirect|callback)$/,
+	/^\/unsubscribe\//,
+	/^\/(telescope|pulse)(\/|$)/,
+	/^\/admin\/?$/,
+	/^\/(customer\/)?kitchens\/?$/,
+	/^\/kitchens\/[^/]+\/?$/,
+	/^\/orders\/[^/]+\/?$/,
+]
+
 registerRoute(
-	({ request }) => request.mode === "navigate",
+	({ request, url }) =>
+		request.mode === "navigate" &&
+		!SERVER_PAGES.some((page) => page.test(url.pathname)),
 	new StaleWhileRevalidate({
 		cacheName: NAVIGATION_CACHE,
 		plugins: [

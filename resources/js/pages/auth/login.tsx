@@ -32,7 +32,7 @@ export default function Login({
 	canResetPassword = true,
 	canRegister = true,
 	canGoogleLogin = true,
-	googleLoginUrl = "login/google/redirect",
+	googleLoginUrl = "/login/google/redirect",
 }: Props) {
 	const props = useApp()
 	const navigate = useNavigate()
