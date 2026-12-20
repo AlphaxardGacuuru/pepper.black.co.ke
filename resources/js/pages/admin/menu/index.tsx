@@ -9,7 +9,7 @@ import { kitchenFilter, useKitchenOptions } from "@/queries/kitchens"
 /**
  * One kitchen's menu: `?kitchenId=` (from a kitchen's card), else the
  * kitchen picked in the header, else the first one. `?add=1` opens the add
- * sheet (straight after adding a kitchen).
+ * category dialog (straight after adding a kitchen).
  */
 export default function MenuIndexPage() {
 	const { selectedKitchenId, setSelectedKitchenId } = useApp()

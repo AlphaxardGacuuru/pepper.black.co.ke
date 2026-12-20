@@ -294,7 +294,7 @@ type Props = {
 	kitchenId: string
 	kitchens: KitchenOption[]
 	onKitchenChange: (kitchenId: string) => void
-	/** Opens the add item dialog straight away (after adding a kitchen). */
+	/** Opens the add category dialog straight away (after adding a kitchen). */
 	startAdding?: boolean
 }
 
@@ -312,11 +312,10 @@ export default function MenuBoard({
 	const { data: menu, isLoading } = useMenu(kitchenId)
 	const reorderMenu = useReorderMenu(kitchenId)
 	const [search, setSearch] = useState("")
-	const [categoryDialog, setCategoryDialog] =
-		useState<MenuCategoryDialogState>(null)
-	const [itemDialog, setItemDialog] = useState<MenuItemDialogState>(
-		startAdding ? { mode: "create" } : null
+	const [categoryDialog, setCategoryDialog] = useState<MenuCategoryDialogState>(
+		startAdding ? { parent: null } : null
 	)
+	const [itemDialog, setItemDialog] = useState<MenuItemDialogState>(null)
 
 	const categories = menu?.categories ?? []
 	const uncategorised = menu?.uncategorised ?? []

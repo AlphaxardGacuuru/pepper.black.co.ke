@@ -32,7 +32,7 @@ export default function KitchensCreatePage() {
 		createKitchen.mutate(payload, {
 			onSuccess: (response) => {
 				toast.success(response.message, {
-					description: "Now add what's on your menu.",
+					description: "Now add your first menu category.",
 				})
 				setSelectedKitchenId(response.data.id)
 				navigate({ href: `/admin/menu?kitchenId=${response.data.id}&add=1` })
