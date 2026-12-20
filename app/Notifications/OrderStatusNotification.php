@@ -32,8 +32,12 @@ class OrderStatusNotification extends Notification implements ShouldQueue
 
         return match ($this->order->status) {
             Order::PREPARING => "{$kitchen} is preparing your order.",
-            Order::OUT_FOR_DELIVERY => "Your order is on its way to house {$this->order->house_number}.",
-            Order::DELIVERED => "Your order has been delivered. Enjoy your meal!",
+            Order::OUT_FOR_DELIVERY => $this->order->isPickup()
+                ? "Your order is ready. Collect it from {$kitchen} at {$this->order->kitchen->location}."
+                : "Your order is on its way to house {$this->order->house_number}.",
+            Order::DELIVERED => $this->order->isPickup()
+                ? "You've collected your order. Enjoy your meal!"
+                : "Your order has been delivered. Enjoy your meal!",
             Order::CANCELLED => "{$kitchen} cancelled your order. Call them on {$this->order->kitchen->phone} if you have any questions.",
             default => "Your order is waiting for {$kitchen} to accept it.",
         };
@@ -41,9 +45,14 @@ class OrderStatusNotification extends Notification implements ShouldQueue
 
     public function toMail($notifiable): MailMessage
     {
-        $status = str($this->order->status)
-            ->replace("_", " ")
-            ->ucfirst();
+        // Pickup orders move through the same statuses under their own names.
+        $status = match (true) {
+            $this->order->isPickup() && $this->order->status === Order::OUT_FOR_DELIVERY => "Ready to collect",
+            $this->order->isPickup() && $this->order->status === Order::DELIVERED => "Collected",
+            default => str($this->order->status)
+                ->replace("_", " ")
+                ->ucfirst(),
+        };
 
         return (new MailMessage)
             ->subject("Order " . $this->order->reference() . ": " . $status)

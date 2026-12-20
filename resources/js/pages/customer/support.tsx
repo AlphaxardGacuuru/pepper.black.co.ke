@@ -4,10 +4,3 @@ import { SupportPage } from "@/components/support/support-page"
 export default function CustomerSupportPage() {
 	return <SupportPage />
 }
-
-CustomerSupportPage.layout = {
-	breadcrumbs: [
-		{ title: "Dashboard", href: "/customer/dashboard" },
-		{ title: "Help & support", href: "/customer/support" },
-	],
-}

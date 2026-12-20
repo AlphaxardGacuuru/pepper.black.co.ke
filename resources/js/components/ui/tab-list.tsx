@@ -27,7 +27,11 @@ export function TabList<T extends string>({
 		<div
 			role="tablist"
 			aria-label={ariaLabel}
-			className={cn("grid gap-1 rounded-lg bg-muted p-1", className)}>
+			// One row, the tabs sharing it equally.
+			className={cn(
+				"grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1",
+				className
+			)}>
 			{items.map((item) => (
 				<button
 					key={item.id}
@@ -38,7 +42,7 @@ export function TabList<T extends string>({
 					className={cn(
 						"min-h-9 cursor-pointer rounded-md text-sm font-medium transition-colors",
 						value === item.id
-							? "bg-background text-foreground shadow-sm"
+							? "bg-primary text-primary-foreground shadow-sm"
 							: "text-muted-foreground hover:text-foreground",
 						triggerClassName
 					)}>

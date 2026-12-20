@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card"
 import { DataTable } from "@/components/ui/data-table"
 import { Input } from "@/components/ui/input"
+import { SelectField, SelectItem } from "@/components/ui/select"
 import { Link } from "@/components/ui/link"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -28,6 +29,10 @@ import {
 import { errorMessage } from "@/queries/super"
 
 const LOAN_INTEREST = "loan_interest"
+
+/** Order::SERVICE_FEE_SETTING and SERVICE_FEE_TYPE_SETTING: the platform's fee on every order. */
+const SERVICE_FEE = "service_fee"
+const SERVICE_FEE_TYPE = "service_fee_type"
 
 function words(value: string) {
 	return value
@@ -174,6 +179,114 @@ function LoanInterestForm({ initial }: { initial: string }) {
 	)
 }
 
+type ServiceFeeType = "flat" | "percentage"
+
+function ServiceFeeForm({
+	initialType,
+	initialValue,
+}: {
+	initialType: ServiceFeeType
+	initialValue: string
+}) {
+	const [type, setType] = useState<ServiceFeeType>(initialType)
+	const [value, setValue] = useState(initialValue)
+	const saveSetting = useSaveSetting()
+
+	const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault()
+
+		try {
+			await saveSetting.mutateAsync({ key: SERVICE_FEE_TYPE, value: type })
+			await saveSetting.mutateAsync({ key: SERVICE_FEE, value: value || "0" })
+			toast.success("Service fee saved")
+		} catch (error) {
+			toast.error("Couldn't save the service fee", {
+				description: errorMessage(error, "Please try again."),
+			})
+		}
+	}
+
+	return (
+		<form
+			className="space-y-2"
+			onSubmit={onSubmit}>
+			<div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+				<div className="sm:w-56">
+					{/* Service Fee Type Start */}
+					<SelectField
+						label="Charged as"
+						value={type}
+						onValueChange={(next) => setType(next as ServiceFeeType)}>
+						<SelectItem value="flat">Flat amount</SelectItem>
+						<SelectItem value="percentage">Percentage of the dishes</SelectItem>
+					</SelectField>
+					{/* Service Fee Type End */}
+				</div>
+				<div className="flex-1">
+					{/* Service Fee Start */}
+					<Input
+						label={type === "percentage" ? "Service fee (%)" : "Service fee (KES)"}
+						type="number"
+						min={0}
+						max={type === "percentage" ? 100 : undefined}
+						step={type === "percentage" ? "0.1" : "1"}
+						value={value}
+						onChange={(event) => setValue(event.target.value)}
+					/>
+					{/* Service Fee End */}
+				</div>
+				<Button
+					type="submit"
+					disabled={saveSetting.isPending}>
+					{saveSetting.isPending && <Spinner />}
+					Save service fee
+				</Button>
+			</div>
+			{/* Below the row, so the button lines up with the bottom of the inputs. */}
+			<p className="px-4 text-xs text-muted-foreground">
+				{type === "percentage"
+					? "A percentage of each order's dishes, before delivery. 0 for no service fee."
+					: "The same amount on every order. 0 for no service fee."}{" "}
+				Orders already placed keep the fee they had.
+			</p>
+		</form>
+	)
+}
+
+function OrdersCard() {
+	const { data: settings, isLoading, isError } = useSettings()
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>Orders</CardTitle>
+				<CardDescription>
+					The service fee added to every order, a flat amount or a percentage
+					of the dishes, shown to customers above the total.
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				{isLoading && <Skeleton className="h-10 w-full" />}
+				{isError && (
+					<p className="text-sm text-muted-foreground">
+						The settings couldn't be loaded.
+					</p>
+				)}
+				{settings && (
+					<ServiceFeeForm
+						initialType={
+							settingValue(settings, SERVICE_FEE_TYPE) === "percentage"
+								? "percentage"
+								: "flat"
+						}
+						initialValue={settingValue(settings, SERVICE_FEE) || "0"}
+					/>
+				)}
+			</CardContent>
+		</Card>
+	)
+}
+
 function LoanCard() {
 	const { data: settings, isLoading, isError } = useSettings()
 
@@ -211,6 +324,7 @@ export default function SuperSettings() {
 			/>
 
 			<div className="space-y-6">
+				<OrdersCard />
 				<KopokopoCard />
 				<LoanCard />
 

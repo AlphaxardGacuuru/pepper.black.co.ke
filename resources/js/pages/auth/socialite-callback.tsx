@@ -8,11 +8,10 @@ import { CheckCircle2, Circle, Loader2 } from "lucide-react"
 
 type StepStatus = "pending" | "active" | "done"
 
-const STEPS = [
-	"Verifying your identity",
-	"Setting up your account",
-	"Redirecting to dashboard",
-]
+/** A path on this site to return to (an order waiting on sign-in), never another site. */
+function localPath(path: string | null): string | null {
+	return path?.startsWith("/") && !/^\/[/\\]/.test(path) ? path : null
+}
 
 const PROVIDER_ICONS: Record<string, React.ReactNode> = {
 	google: (
@@ -53,6 +52,13 @@ export default function SocialiteCallback() {
 	const message = params.get("message")
 	const error = params.get("error")
 	const provider = params.get("provider") ?? "google"
+	const returnTo = localPath(params.get("redirect"))
+
+	const steps = [
+		"Verifying your identity",
+		"Setting up your account",
+		returnTo ? "Taking you back to your order" : "Redirecting to dashboard",
+	]
 
 	const [stepStatuses, setStepStatuses] = useState<StepStatus[]>([
 		"active",
@@ -84,6 +90,13 @@ export default function SocialiteCallback() {
 				clearStoredReferralCode()
 				invalidateAuth()
 				toast.success(message ?? "Logged in")
+
+				if (returnTo) {
+					navigate({ href: returnTo })
+
+					return
+				}
+
 				getHomeHref().then((href) => navigate({ to: href }))
 				return
 			}
@@ -119,7 +132,7 @@ export default function SocialiteCallback() {
 				</div>
 
 				<div className="w-full space-y-2">
-					{STEPS.map((label, i) => {
+					{steps.map((label, i) => {
 						const status = stepStatuses[i]
 						return (
 							<div

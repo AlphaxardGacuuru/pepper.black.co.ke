@@ -74,3 +74,8 @@ Route::get('login/{website}/redirect', [AuthenticatedSessionController::class, '
     ->middleware('guest');
 
 Route::get('login/{website}/callback', [AuthenticatedSessionController::class, 'handleProviderCallback']);
+
+// Google One Tap posts the ID token it gives the page; no redirect.
+Route::post('login/google/one-tap', [AuthenticatedSessionController::class, 'oneTap'])
+    ->middleware('throttle:10,1')
+    ->name('login.google.one-tap');

@@ -4,7 +4,7 @@ import type { OpeningHours } from "@/lib/opening-hours"
 import type { MutationResponse } from "@/queries/kitchens"
 import type { OrderItem, OrderStatus } from "@/queries/orders"
 
-/** What customers see: no account, no login. */
+/** What customers see: menus and orders are open to anyone, placing an order needs an account. */
 export type PublicMenuItem = {
 	id: string
 	name: string
@@ -18,12 +18,30 @@ export type PublicMenuItem = {
 }
 
 /** A kitchen in the list of every kitchen. */
+export type ServiceFeeRule = { type: "flat" | "percentage"; value: number }
+
+/** The service fee on dishes worth `subtotal`, as Order::serviceFeeFor() works it out. */
+export function serviceFeeFor(rule: ServiceFeeRule | undefined, subtotal: number): number {
+	if (!rule) {
+		return 0
+	}
+
+	return rule.type === "percentage"
+		? Math.round(subtotal * rule.value) / 100
+		: rule.value
+}
+
+/** Brought to the customer's house, or collected from the kitchen. */
+export type Fulfilment = "delivery" | "pickup"
+
 export type PublicKitchenSummary = {
 	id: string
 	name: string
 	location: string
 	description: string | null
 	deliveryFee: number
+	offersDelivery: boolean
+	offersPickup: boolean
 	/** Taking orders and within today's hours. */
 	isOpen: boolean
 	opensAt: string | null
@@ -37,6 +55,10 @@ export type PublicKitchen = {
 	phone: string
 	description: string | null
 	deliveryFee: number
+	offersDelivery: boolean
+	offersPickup: boolean
+	/** The platform's, added to every order: flat (KES) or a percentage of the dishes. */
+	serviceFee: ServiceFeeRule
 	/** Taking orders and within today's hours. */
 	isOpen: boolean
 	opensAt: string | null
@@ -49,12 +71,15 @@ export type PublicOrder = {
 	reference: string
 	status: OrderStatus
 	customerName: string
-	houseNumber: string
+	fulfilment: Fulfilment
+	/** Delivery only. */
+	houseNumber: string | null
 	notes: string | null
 	paymentMethod: string
 	isPaid: boolean
 	subtotal: number
 	deliveryFee: number
+	serviceFee: number
 	total: number
 	items: OrderItem[]
 	kitchen: { id: string; name: string; phone: string }
@@ -62,10 +87,10 @@ export type PublicOrder = {
 	updatedAt: string
 }
 
+/** The name and email come from the signed-in account; the phone from their profile when they leave it out. */
 export type PlaceOrderPayload = {
-	customerName: string
-	customerPhone: string
-	customerEmail: string
+	customerPhone?: string
+	fulfilment: Fulfilment
 	houseNumber: string
 	notes: string
 	paymentMethod: string

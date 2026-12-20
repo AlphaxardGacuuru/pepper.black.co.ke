@@ -404,6 +404,7 @@ class MenuCategoryTest extends TestCase
             ->assertJsonPath('data.menuItems.2.subcategory', 'Spaghetti');
 
         $this
+            ->actingAs($this->owner(), 'sanctum')
             ->postJson("/api/public/kitchens/{$kitchen->id}/orders", [
                 'customerName' => 'Wanjiru',
                 'customerPhone' => '0712345678',

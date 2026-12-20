@@ -163,6 +163,118 @@ class OrderTest extends TestCase
             ->assertJsonPath('data.isPaid', false);
     }
 
+    public function test_each_step_records_who_handled_it_and_when(): void
+    {
+        $order = $this->orderFor($this->kitchen);
+        $picker = $this->staffOn($this->kitchen);
+        $rider = $this->staffOn($this->kitchen);
+
+        $this->actingAs($picker, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['status' => 'preparing'])
+            ->assertOk()
+            ->assertJsonPath('data.handledBy', $picker->name);
+
+        $this->travel(12)->minutes();
+
+        $this->actingAs($picker, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['status' => 'out_for_delivery'])
+            ->assertOk();
+
+        $this->travel(8)->minutes();
+
+        $this->actingAs($rider, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['status' => 'delivered'])
+            ->assertOk()
+            ->assertJsonPath('data.handledBy', $rider->name)
+            ->assertJsonPath('data.prepMinutes', 12)
+            ->assertJsonPath('data.deliveryMinutes', 8)
+            ->assertJsonPath('data.steps.*.step', ['placed', 'picked', 'prepared', 'delivered', 'paid'])
+            ->assertJsonPath('data.steps.1.by', $picker->name)
+            ->assertJsonPath('data.steps.3.by', $rider->name)
+            ->assertJsonPath('data.steps.4.by', $rider->name);
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'picked_by' => $picker->id,
+            'prepared_by' => $picker->id,
+            'delivered_by' => $rider->id,
+            'paid_by' => $rider->id,
+        ]);
+    }
+
+    public function test_the_queue_shows_who_is_handling_each_order(): void
+    {
+        $order = $this->orderFor($this->kitchen);
+        $this->orderFor($this->kitchen);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['status' => 'preparing'])
+            ->assertOk();
+
+        $handlers = $this->actingAs($this->owner, 'sanctum')
+            ->getJson('/api/orders?status=open')
+            ->assertOk()
+            ->json('data.*.handledBy');
+
+        $this->assertEqualsCanonicalizing([$this->owner->name, null], $handlers);
+    }
+
+    public function test_marking_paid_records_who_and_undoing_clears_it(): void
+    {
+        $order = $this->orderFor($this->kitchen);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['paid' => true])
+            ->assertOk()
+            ->assertJsonPath('data.steps.1.step', 'paid')
+            ->assertJsonPath('data.steps.1.by', $this->owner->name);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['paid' => false])
+            ->assertOk()
+            ->assertJsonCount(1, 'data.steps');
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'paid_by' => null]);
+    }
+
+    public function test_deleting_a_staff_account_keeps_the_order(): void
+    {
+        $order = $this->orderFor($this->kitchen);
+        $staff = $this->staffOn($this->kitchen);
+
+        $this->actingAs($staff, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['status' => 'preparing'])
+            ->assertOk();
+
+        $staff->delete();
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'picked_by' => null]);
+        $this->assertNotNull($order->fresh()->picked_at);
+    }
+
+    public function test_delivered_on_lists_orders_delivered_that_day(): void
+    {
+        $today = $this->orderFor($this->kitchen, ['status' => Order::OUT_FOR_DELIVERY]);
+        $earlier = $this->orderFor($this->kitchen, ['status' => Order::OUT_FOR_DELIVERY]);
+        $this->orderFor($this->kitchen, ['status' => Order::PREPARING]);
+
+        $this->travel(-1)->days();
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson("/api/orders/{$earlier->id}", ['status' => 'delivered'])
+            ->assertOk();
+        $this->travelBack();
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson("/api/orders/{$today->id}", ['status' => 'delivered'])
+            ->assertOk();
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->getJson('/api/orders?deliveredOn=' . now()->toDateString())
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $today->id);
+    }
+
     public function test_another_owner_cannot_see_or_change_an_order(): void
     {
         $order = $this->orderFor($this->kitchen);

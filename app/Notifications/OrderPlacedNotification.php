@@ -38,14 +38,21 @@ class OrderPlacedNotification extends Notification implements ShouldQueue
                 (new MailMessage)
                     ->subject("Your order " . $this->order->reference() . " from " . $this->order->kitchen->name)
                     ->greeting("Thanks " . $this->order->customer_name . ",")
-                    ->line($this->order->kitchen->name . " has your order and will deliver it to house " . $this->order->house_number . ".")
+                    ->line($this->order->isPickup()
+                        ? $this->order->kitchen->name . " has your order. Collect it from them at " . $this->order->kitchen->location . "."
+                        : $this->order->kitchen->name . " has your order and will deliver it to house " . $this->order->house_number . ".")
             )
             ->when(
                 $this->order->delivery_fee > 0,
                 fn (MailMessage $message) => $message
                     ->line("Delivery: KES " . number_format($this->order->delivery_fee))
             )
-            ->line("Total: KES " . number_format($this->order->total) . ", paid on delivery.")
+            ->when(
+                $this->order->service_fee > 0,
+                fn (MailMessage $message) => $message
+                    ->line("Service fee: KES " . number_format($this->order->service_fee))
+            )
+            ->line("Total: KES " . number_format($this->order->total) . ($this->order->isPickup() ? ", paid when you collect it." : ", paid on delivery."))
             ->action("Follow your order", $this->order->trackingUrl());
     }
 }

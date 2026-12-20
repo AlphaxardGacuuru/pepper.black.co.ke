@@ -125,6 +125,7 @@ class OpeningHoursTest extends TestCase
             ->assertJsonPath('data.opensAt', '2026-12-21T08:00:00+03:00');
 
         $this
+            ->actingAs($this->owner(), 'sanctum')
             ->postJson("/api/public/kitchens/{$kitchen->id}/orders", [
                 'customerName' => 'Wanjiru',
                 'customerPhone' => '0712345678',

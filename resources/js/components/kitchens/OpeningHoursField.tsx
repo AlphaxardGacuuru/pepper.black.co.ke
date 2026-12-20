@@ -73,11 +73,12 @@ export default function OpeningHoursField({ value, onChange, errors }: Props) {
 									<Label htmlFor={`kitchen-day-${day}`}>{DAY_NAMES[day]}</Label>
 								</div>
 								{hours ? (
-									<div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1">
+									<div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1 sm:w-70">
 										{/* Opens Start */}
 										<Input
 											type="time"
 											label="Opens (e.g. 08:00)"
+											className="pr-2"
 											value={hours.open}
 											onChange={(event) =>
 												setDay(day, { ...hours, open: event.target.value })
@@ -89,6 +90,7 @@ export default function OpeningHoursField({ value, onChange, errors }: Props) {
 										<Input
 											type="time"
 											label="Closes (e.g. 20:00)"
+											className="pr-2"
 											value={hours.close}
 											onChange={(event) =>
 												setDay(day, { ...hours, close: event.target.value })

@@ -23,6 +23,8 @@ class KitchenService extends Service
         "phone" => "phone",
         "description" => "description",
         "deliveryFee" => "delivery_fee",
+        "offersDelivery" => "offers_delivery",
+        "offersPickup" => "offers_pickup",
         "isOpen" => "is_open",
         "openingHours" => "opening_hours",
     ];
@@ -152,7 +154,7 @@ class KitchenService extends Service
         collect(self::FIELDS)
             ->filter(fn (string $column, string $input) => $request->has($input))
             ->each(fn (string $column, string $input) => $kitchen->{$column} = match ($input) {
-                "isOpen" => $request->boolean($input),
+                "isOpen", "offersDelivery", "offersPickup" => $request->boolean($input),
                 "openingHours" => $request->input($input)
                     ? collect(Kitchen::DAYS)
                         ->mapWithKeys(fn (string $day) => [$day => $request->input("{$input}.{$day}")

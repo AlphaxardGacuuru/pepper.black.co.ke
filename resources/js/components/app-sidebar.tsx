@@ -37,7 +37,7 @@ import {
 	useSidebar,
 } from "@/components/ui/sidebar"
 const DASHBOARD_URL = "/admin/dashboard"
-import type { NavEntry, NavItem } from "@/types"
+import type { NavEntry, NavItem, User } from "@/types"
 
 export const mainNavItems: NavEntry[] = [
 	{
@@ -145,8 +145,14 @@ export const superNavItems: NavEntry[] = [
 	},
 ]
 
-/** The customer portal: the user's own orders and support. */
-export const customerNavItems: NavEntry[] = [
+const signedIn = (auth: User | undefined): boolean => Boolean(auth)
+
+/**
+ * The customer portal: the dashboard lists the kitchens anyone can order
+ * from, and My orders the user's own once signed in. Help & support is the
+ * floating SupportButton instead.
+ */
+export const customerNavItems: NavItem[] = [
 	{
 		title: "Dashboard",
 		href: "/customer/dashboard",
@@ -156,11 +162,7 @@ export const customerNavItems: NavEntry[] = [
 		title: "My orders",
 		href: "/customer/orders",
 		icon: ShoppingBag,
-	},
-	{
-		title: "Help & support",
-		href: "/customer/support",
-		icon: LifeBuoy,
+		visibleTo: signedIn,
 	},
 ]
 

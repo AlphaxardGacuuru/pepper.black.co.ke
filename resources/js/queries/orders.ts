@@ -37,6 +37,35 @@ export const ORDER_ACTION_LABELS: Record<OrderStatus, string> = {
 	cancelled: "Cancel",
 }
 
+/** A pickup order moves through the same statuses, named for collecting it. */
+const PICKUP_STATUS_LABELS: Partial<Record<OrderStatus, string>> = {
+	out_for_delivery: "Ready to collect",
+	delivered: "Collected",
+}
+
+const PICKUP_ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
+	out_for_delivery: "Ready to collect",
+	delivered: "Collected",
+}
+
+export type Fulfilment = "delivery" | "pickup"
+
+export function orderStatusLabel(status: OrderStatus, fulfilment?: Fulfilment): string {
+	return (fulfilment === "pickup" && PICKUP_STATUS_LABELS[status]) || ORDER_STATUS_LABELS[status]
+}
+
+export function orderActionLabel(status: OrderStatus, fulfilment?: Fulfilment): string {
+	return (fulfilment === "pickup" && PICKUP_ACTION_LABELS[status]) || ORDER_ACTION_LABELS[status]
+}
+
+/** Where the order goes: "House C12", or "Pickup" when the customer collects it. */
+export function orderDestination(order: {
+	fulfilment?: Fulfilment
+	houseNumber: string | null
+}): string {
+	return order.fulfilment === "pickup" ? "Pickup" : `House ${order.houseNumber}`
+}
+
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
 	cash: "Cash",
 	mpesa: "M-Pesa",
@@ -51,6 +80,56 @@ export type OrderItem = {
 	subtotal: number
 }
 
+/** A step an order has been through (OrderResource::steps()). */
+export type OrderStep = {
+	step: "placed" | "picked" | "prepared" | "delivered" | "cancelled" | "paid"
+	at: string
+	/** Null when nobody was recorded (a deleted account). */
+	by: string | null
+	/** Done by the customer who placed the order. */
+	byCustomer: boolean
+}
+
+/** What a step was: "Placed the order", "Picked up", "Prepared, sent out"... */
+export function orderStepLabel(step: OrderStep, fulfilment?: Fulfilment): string {
+	const pickup = fulfilment === "pickup"
+
+	return {
+		placed: "Placed the order",
+		picked: "Picked up, started preparing",
+		prepared: pickup ? "Prepared, ready to collect" : "Prepared, sent out",
+		delivered: pickup ? "Collected" : "Delivered",
+		cancelled: "Cancelled",
+		paid: "Marked paid",
+	}[step.step]
+}
+
+/**
+ * Who has the order now: "Being prepared by John", "Delivered by Mary", or
+ * "Waiting to be picked up" for a new order.
+ */
+export function handlingLabel(
+	order: Pick<Order, "status" | "fulfilment" | "handledBy">
+): string {
+	const pickup = order.fulfilment === "pickup"
+	const by = order.handledBy ?? "someone not recorded"
+
+	return {
+		pending: "Waiting to be picked up",
+		preparing: `Being prepared by ${by}`,
+		out_for_delivery: pickup ? `Ready to collect, set out by ${by}` : `Being delivered by ${by}`,
+		delivered: pickup ? `Handed over by ${by}` : `Delivered by ${by}`,
+		cancelled: `Cancelled by ${by}`,
+	}[order.status]
+}
+
+/** 75 as "1 h 15 min". */
+export function minutesLabel(minutes: number): string {
+	const hours = Math.floor(minutes / 60)
+
+	return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`
+}
+
 export type Order = {
 	id: string
 	kitchenId: string
@@ -60,7 +139,9 @@ export type Order = {
 	customerName: string
 	customerPhone: string
 	customerEmail: string | null
-	houseNumber: string
+	fulfilment: Fulfilment
+	/** Delivery only. */
+	houseNumber: string | null
 	notes: string | null
 	status: OrderStatus
 	nextStatuses: OrderStatus[]
@@ -69,8 +150,17 @@ export type Order = {
 	paidAt: string | null
 	subtotal: number
 	deliveryFee: number
+	serviceFee: number
 	total: number
 	items: OrderItem[]
+	/** Kitchen view only: who's handling the current status. */
+	handledBy?: string | null
+	/** Kitchen view only: the steps so far, oldest first. */
+	steps?: OrderStep[]
+	/** New until picked up, picked up until prepared, prepared until delivered. */
+	waitMinutes?: number | null
+	prepMinutes?: number | null
+	deliveryMinutes?: number | null
 	createdAt: string
 	updatedAt: string
 }
@@ -81,8 +171,21 @@ export type OrderListParams = {
 	status?: string
 	search?: string
 	date?: string
+	/** Delivered (or collected) on this day, Y-m-d. */
+	deliveredOn?: string
 	page?: number
 	perPage?: number
+}
+
+/** Today as Y-m-d in the browser's timezone. */
+export function today(): string {
+	const now = new Date()
+
+	return [
+		now.getFullYear(),
+		String(now.getMonth() + 1).padStart(2, "0"),
+		String(now.getDate()).padStart(2, "0"),
+	].join("-")
 }
 
 export function useOrders(

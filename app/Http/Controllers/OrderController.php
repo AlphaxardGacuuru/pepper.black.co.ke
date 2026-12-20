@@ -26,6 +26,7 @@ class OrderController extends Controller
     {
         $request->validate([
             "date" => ["nullable", "date_format:Y-m-d"],
+            "deliveredOn" => ["nullable", "date_format:Y-m-d"],
         ]);
 
         return $this->service->index($request);
@@ -34,7 +35,7 @@ class OrderController extends Controller
     public function show(string $id): OrderResource
     {
         $order = Order::query()
-            ->with(["orderItems", "kitchen"])
+            ->with(["orderItems", "kitchen", ...Order::STEP_USERS])
             ->findOrFail($id);
 
         Gate::authorize("view", $order);
@@ -50,13 +51,13 @@ class OrderController extends Controller
         $order = $request->order();
 
         [$saved, $message, $order] = $request->filled("status")
-            ? $this->service->updateStatus($order, $request->input("status"))
-            : $this->service->updatePayment($order, $request->boolean("paid"), $request->input("paymentMethod"));
+            ? $this->service->updateStatus($order, $request->input("status"), $request->user())
+            : $this->service->updatePayment($order, $request->boolean("paid"), $request->user(), $request->input("paymentMethod"));
 
         return response([
             "status" => $saved,
             "message" => $message,
-            "data" => new OrderResource($order->load("orderItems")),
+            "data" => new OrderResource($order->load(["orderItems", ...Order::STEP_USERS])),
         ], 200);
     }
 }

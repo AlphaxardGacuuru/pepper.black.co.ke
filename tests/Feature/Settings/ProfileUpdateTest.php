@@ -43,6 +43,38 @@ class ProfileUpdateTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_the_delivery_details_checkout_asks_for_can_be_saved()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '0712 345 678',
+                'house_number' => 'C12',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        $this->assertSame('0712 345 678', $user->refresh()->phone);
+        $this->assertSame('C12', $user->house_number);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/auth')
+            ->assertOk()
+            ->assertJsonPath('data.phone', '0712 345 678')
+            ->assertJsonPath('data.houseNumber', 'C12');
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => 'call me',
+            ])
+            ->assertSessionHasErrors(['phone' => 'Enter a phone number like 0712 345 678.']);
+    }
+
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
     {
         $user = User::factory()->create();

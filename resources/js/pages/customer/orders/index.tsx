@@ -1,10 +1,12 @@
 import { useState } from "react"
+import { Banknote, ClipboardList, ShoppingBag } from "lucide-react"
 import CustomerOrderRow from "@/components/orders/CustomerOrderRow"
+import SuperStatCard from "@/components/super/SuperStatCard"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TabList } from "@/components/ui/tab-list"
-import { useCustomerOrders } from "@/queries/customer"
+import { useCustomerDashboard, useCustomerOrders } from "@/queries/customer"
 
 type View = "open" | "all"
 
@@ -13,10 +15,12 @@ const VIEWS = [
 	{ id: "all", label: "All orders" },
 ] as const
 
-/** Every order the customer placed while signed in, newest first. */
+/** What's on its way and what they've spent, then every order the customer placed while signed in, newest first. */
 export default function CustomerOrdersIndexPage() {
 	const [view, setView] = useState<View>("open")
 	const [page, setPage] = useState(1)
+
+	const { data: dashboard, isLoading: isLoadingDashboard } = useCustomerDashboard()
 
 	const { data: orders, isLoading } = useCustomerOrders({
 		status: view === "open" ? "open" : undefined,
@@ -27,6 +31,28 @@ export default function CustomerOrdersIndexPage() {
 
 	return (
 		<div className="space-y-6">
+			<div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+				<SuperStatCard
+					label="Orders placed"
+					value={dashboard?.ordersCount}
+					icon={ShoppingBag}
+					loading={isLoadingDashboard}
+				/>
+				<SuperStatCard
+					label="On their way"
+					value={dashboard?.openOrdersCount}
+					icon={ClipboardList}
+					loading={isLoadingDashboard}
+				/>
+				<SuperStatCard
+					label="Total spent"
+					value={dashboard?.totalSpent}
+					prefix="KES"
+					icon={Banknote}
+					loading={isLoadingDashboard}
+				/>
+			</div>
+
 			<TabList
 				items={VIEWS}
 				value={view}
@@ -90,11 +116,4 @@ export default function CustomerOrdersIndexPage() {
 			</Card>
 		</div>
 	)
-}
-
-CustomerOrdersIndexPage.layout = {
-	breadcrumbs: [
-		{ title: "Dashboard", href: "/customer/dashboard" },
-		{ title: "My orders", href: "/customer/orders" },
-	],
 }

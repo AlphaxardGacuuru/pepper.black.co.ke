@@ -37,10 +37,25 @@ return new class extends Migration
             $table->decimal('delivery_fee', 12, 2)->default(0);
             $table->decimal('total', 12, 2);
             $table->timestamp('paid_at')->nullable();
+            // Who moved the order through each step, and when: picked it up
+            // (new → preparing), prepared it (sent out or ready to collect),
+            // delivered it, or cancelled it, and who last marked it paid.
+            foreach (['picked', 'prepared', 'delivered', 'cancelled', 'paid'] as $step) {
+                if ($step !== 'paid') {
+                    $table->timestamp("{$step}_at")->nullable();
+                }
+
+                $table->foreignUuid("{$step}_by")
+                    ->nullable()
+                    ->constrained('users')
+                    ->onUpdate('cascade')
+                    ->nullOnDelete();
+            }
             $table->timestamps();
 
             $table->unique(['kitchen_id', 'number']);
             $table->index(['kitchen_id', 'status']);
+            $table->index(['kitchen_id', 'delivered_at']);
         });
 
         Schema::create('order_items', function(Blueprint $table) {

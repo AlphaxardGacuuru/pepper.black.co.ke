@@ -58,11 +58,15 @@ const PUBLIC = new Set(["welcome", "auth/socialite-callback", "terms", "privacy"
 /** The terms and privacy policy, readable by anyone, logged in or not. */
 const LEGAL_PAGES = new Set(["terms", "privacy"])
 
-/** Customers order and follow their orders without an account. */
-const CUSTOMER_PAGE_PREFIXES = ["kitchens/", "orders/"]
+/** Anyone can browse a menu and follow an order; placing one asks them to sign in there. */
+const PUBLIC_CUSTOMER_PAGES = new Set([
+	"customer/dashboard",
+	"customer/kitchens/[id]",
+	"customer/orders/[id]",
+])
 
 function isCustomerPage(componentName: string): boolean {
-	return CUSTOMER_PAGE_PREFIXES.some((prefix) => componentName.startsWith(prefix))
+	return PUBLIC_CUSTOMER_PAGES.has(componentName)
 }
 
 const pages = import.meta.glob<{
@@ -221,8 +225,14 @@ function applyLayout(
 	switch (true) {
 		case componentName === "welcome":
 			return element
-		case isCustomerPage(componentName) || LEGAL_PAGES.has(componentName):
+		case LEGAL_PAGES.has(componentName):
 			return <PublicLayout>{element}</PublicLayout>
+		case isCustomerPage(componentName):
+			return (
+				<AppLayout {...layoutProps}>
+					<div className="mx-auto w-full max-w-3xl">{element}</div>
+				</AppLayout>
+			)
 		case componentName.startsWith("auth/"):
 			return <AuthLayout {...layoutProps}>{element}</AuthLayout>
 		case componentName.startsWith("super/"):

@@ -40,6 +40,7 @@ class OrderCreatedEvent implements ShouldBroadcast
             "id" => $this->order->id,
             "reference" => $this->order->reference(),
             "customerName" => $this->order->customer_name,
+            "fulfilment" => $this->order->fulfilment,
             "houseNumber" => $this->order->house_number,
             "total" => (float) $this->order->total,
         ];

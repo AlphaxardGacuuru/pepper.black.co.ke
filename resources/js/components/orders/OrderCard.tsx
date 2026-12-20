@@ -1,4 +1,4 @@
-import { Clock, Home, MessageSquare, Phone } from "lucide-react"
+import { Clock, Home, MessageSquare, Phone, Store, UserRound } from "lucide-react"
 import { kes } from "@/components/kitchens/amounts"
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge"
 import ConfirmButton from "@/components/kitchens/ConfirmButton"
@@ -9,21 +9,31 @@ import { Spinner } from "@/components/ui/spinner"
 import toast from "@/lib/toast"
 import { errorMessage } from "@/queries/kitchens"
 import {
-	ORDER_ACTION_LABELS,
 	PAYMENT_METHOD_LABELS,
+	handlingLabel,
+	orderActionLabel,
+	orderDestination,
 	orderTime,
 	useUpdateOrder,
 	type Order,
 	type OrderStatus,
 } from "@/queries/orders"
 
-/** One order on the board: who, where, what, and the next step. */
+/** Clicks on the card's own controls (and their dialogs) don't open it. */
+const keepClickInside = (event: { stopPropagation: () => void }) => event.stopPropagation()
+
+/**
+ * One order on the board: who, where, what, who's handling it and the next
+ * step. Clicking it opens the order with everything done to it.
+ */
 export default function OrderCard({
 	order,
 	showKitchen = false,
+	onOpen,
 }: {
 	order: Order
 	showKitchen?: boolean
+	onOpen?: (order: Order) => void
 }) {
 	const updateOrder = useUpdateOrder()
 
@@ -55,7 +65,18 @@ export default function OrderCard({
 	const canCancel = order.nextStatuses.includes("cancelled")
 
 	return (
-		<Card className="gap-0 overflow-hidden py-0">
+		<Card
+			className="cursor-pointer gap-0 overflow-hidden py-0 transition-colors hover:border-primary/40"
+			role="button"
+			tabIndex={0}
+			aria-label={`Open ${order.reference}`}
+			onClick={() => onOpen?.(order)}
+			onKeyDown={(event) => {
+				if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+					event.preventDefault()
+					onOpen?.(order)
+				}
+			}}>
 			<CardContent className="space-y-3 p-4">
 				<div className="flex items-start justify-between gap-2">
 					<div>
@@ -66,17 +87,25 @@ export default function OrderCard({
 							{showKitchen && order.kitchenName && ` · ${order.kitchenName}`}
 						</p>
 					</div>
-					<OrderStatusBadge status={order.status} />
+					<OrderStatusBadge
+						status={order.status}
+						fulfilment={order.fulfilment}
+					/>
 				</div>
 
 				<div className="space-y-1 text-sm">
 					<p className="font-medium">{order.customerName}</p>
 					<p className="flex items-center gap-1 text-muted-foreground">
-						<Home className="size-3.5" />
-						House {order.houseNumber}
+						{order.fulfilment === "pickup" ? (
+							<Store className="size-3.5" />
+						) : (
+							<Home className="size-3.5" />
+						)}
+						{orderDestination(order)}
 					</p>
 					<a
 						href={`tel:${order.customerPhone}`}
+						onClick={keepClickInside}
 						className="flex w-fit items-center gap-1 text-primary hover:underline">
 						<Phone className="size-3.5" />
 						{order.customerPhone}
@@ -110,7 +139,10 @@ export default function OrderCard({
 					<p className="font-semibold tabular-nums">{kes(order.total)}</p>
 					<button
 						type="button"
-						onClick={togglePaid}
+						onClick={(event) => {
+							keepClickInside(event)
+							togglePaid()
+						}}
 						disabled={updateOrder.isPending}
 						title={order.isPaid ? "Mark not paid" : "Mark paid"}>
 						<Badge variant={order.isPaid ? "default" : "outline"}>
@@ -120,18 +152,20 @@ export default function OrderCard({
 					</button>
 				</div>
 
+				{order.steps && (
+					<p className="flex items-center gap-1 text-xs text-muted-foreground">
+						<UserRound className="size-3 shrink-0" />
+						{handlingLabel(order)}
+					</p>
+				)}
+
 				{(forward.length > 0 || canCancel) && (
-					<div className="flex gap-2">
-						{forward.map((status) => (
-							<Button
-								key={status}
-								className="flex-1"
-								disabled={updateOrder.isPending}
-								onClick={() => moveTo(status)}>
-								{ORDER_ACTION_LABELS[status]}
-								{updateOrder.isPending && <Spinner />}
-							</Button>
-						))}
+					// The cancel dialog renders in a portal but its clicks still
+					// bubble through here in React, so stop them here too.
+					<div
+						className="flex gap-2"
+						onClick={keepClickInside}
+						onKeyDown={keepClickInside}>
 						{canCancel && (
 							<ConfirmButton
 								title={`Cancel ${order.reference}?`}
@@ -144,6 +178,16 @@ export default function OrderCard({
 								Cancel
 							</ConfirmButton>
 						)}
+						{forward.map((status) => (
+							<Button
+								key={status}
+								className="flex-1"
+								disabled={updateOrder.isPending}
+								onClick={() => moveTo(status)}>
+								{orderActionLabel(status, order.fulfilment)}
+								{updateOrder.isPending && <Spinner />}
+							</Button>
+						))}
 					</div>
 				)}
 			</CardContent>

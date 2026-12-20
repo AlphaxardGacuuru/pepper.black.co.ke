@@ -22,11 +22,15 @@ class Kitchen extends Model
      */
     protected $attributes = [
         "delivery_fee" => 0,
+        "offers_delivery" => true,
+        "offers_pickup" => false,
         "is_open" => true,
     ];
 
     protected $casts = [
         "delivery_fee" => "float",
+        "offers_delivery" => "boolean",
+        "offers_pickup" => "boolean",
         "is_open" => "boolean",
         "opening_hours" => "array",
     ];
@@ -40,7 +44,7 @@ class Kitchen extends Model
 
     protected static function booted(): void
     {
-        static::creating(function(Kitchen $kitchen) {
+        static::creating(function (Kitchen $kitchen) {
             $kitchen->slug ??= static::uniqueSlug($kitchen->name);
         });
     }
@@ -51,14 +55,14 @@ class Kitchen extends Model
     protected function updatedAt(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => Carbon::parse($value)->format('d M Y'),
+            get: fn($value) => Carbon::parse($value)->format('d M Y'),
         );
     }
 
     protected function createdAt(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => Carbon::parse($value)->format('d M Y'),
+            get: fn($value) => Carbon::parse($value)->format('d M Y'),
         );
     }
 
@@ -112,12 +116,14 @@ class Kitchen extends Model
             return;
         }
 
-        $query->where(function(Builder $query) use ($user): void {
+        $userKitchenIds = UserKitchen::query()
+            ->select("kitchen_id")
+            ->where("user_id", $user->id);
+
+        $query->where(function (Builder $query) use ($user, $userKitchenIds): void {
             $query
                 ->where("kitchens.user_id", $user->id)
-                ->orWhereIn("kitchens.id", UserKitchen::query()
-                    ->select("kitchen_id")
-                    ->where("user_id", $user->id));
+                ->orWhereIn("kitchens.id", $userKitchenIds);
         });
     }
 
@@ -128,8 +134,8 @@ class Kitchen extends Model
     {
         return $this->user_id === $user->id
             || $this->userKitchens()
-                ->where("user_id", $user->id)
-                ->exists();
+            ->where("user_id", $user->id)
+            ->exists();
     }
 
     /*
@@ -145,6 +151,23 @@ class Kitchen extends Model
      * it's within today's hours (or last night's, when they run past
      * midnight). Without set hours, the switch alone decides.
      */
+    /**
+     * How customers can get their orders from this kitchen: Order::DELIVERY,
+     * Order::PICKUP or both.
+     *
+     * @return array<int, string>
+     */
+    public function fulfilments(): array
+    {
+        return collect([
+            Order::DELIVERY => $this->offers_delivery,
+            Order::PICKUP => $this->offers_pickup,
+        ])
+            ->filter()
+            ->keys()
+            ->all();
+    }
+
     public function isOpenNow(?CarbonInterface $at = null): bool
     {
         $at ??= now();
@@ -165,11 +188,11 @@ class Kitchen extends Model
         }
 
         return collect(range(0, 7))
-            ->map(fn (int $offset) => $at->copy()->startOfDay()->addDays($offset))
-            ->map(fn (CarbonInterface $day) => ($hours = $this->hoursOn($day))
+            ->map(fn(int $offset) => $at->copy()->startOfDay()->addDays($offset))
+            ->map(fn(CarbonInterface $day) => ($hours = $this->hoursOn($day))
                 ? $day->copy()->setTimeFromTimeString($hours["open"])
                 : null)
-            ->filter(fn (?CarbonInterface $opening) => $opening?->greaterThan($at))
+            ->filter(fn(?CarbonInterface $opening) => $opening?->greaterThan($at))
             ->first();
     }
 
@@ -217,15 +240,15 @@ class Kitchen extends Model
     {
         $base = Str::of($name)
             ->slug()
-            ->whenEmpty(fn () => Str::of("kitchen"))
+            ->whenEmpty(fn() => Str::of("kitchen"))
             ->limit(60, "")
             ->toString();
 
         $taken = static::query()
-            ->where(fn (Builder $query) => $query
+            ->where(fn(Builder $query) => $query
                 ->where("slug", $base)
                 ->orWhere("slug", "LIKE", "{$base}-%"))
-            ->when($ignoreId, fn (Builder $query) => $query->whereKeyNot($ignoreId))
+            ->when($ignoreId, fn(Builder $query) => $query->whereKeyNot($ignoreId))
             ->pluck("slug");
 
         if (! $taken->contains($base)) {
@@ -233,7 +256,7 @@ class Kitchen extends Model
         }
 
         return collect(range(2, $taken->count() + 2))
-            ->map(fn (int $suffix) => "{$base}-{$suffix}")
-            ->first(fn (string $slug) => ! $taken->contains($slug));
+            ->map(fn(int $suffix) => "{$base}-{$suffix}")
+            ->first(fn(string $slug) => ! $taken->contains($slug));
     }
 }

@@ -48,6 +48,8 @@ class PublicKitchenController extends Controller
                 "location" => $kitchen->location,
                 "description" => $kitchen->description,
                 "deliveryFee" => (float) $kitchen->delivery_fee,
+                "offersDelivery" => $kitchen->offers_delivery,
+                "offersPickup" => $kitchen->offers_pickup,
                 "isOpen" => $kitchen->isOpenNow(),
                 "opensAt" => $kitchen->opensAt()?->toIso8601String(),
                 "itemsCount" => (int) $kitchen->available_items_count,
@@ -97,6 +99,11 @@ class PublicKitchenController extends Controller
                 "phone" => $kitchen->phone,
                 "description" => $kitchen->description,
                 "deliveryFee" => (float) $kitchen->delivery_fee,
+                "offersDelivery" => $kitchen->offers_delivery,
+                "offersPickup" => $kitchen->offers_pickup,
+                // The platform's, on every order: flat or a percentage of the
+                // dishes, shown above the total.
+                "serviceFee" => Order::serviceFeeRule(),
                 "isOpen" => $kitchen->isOpenNow(),
                 "opensAt" => $kitchen->opensAt()?->toIso8601String(),
                 "openingHours" => $kitchen->opening_hours,
@@ -106,13 +113,13 @@ class PublicKitchenController extends Controller
     }
 
     /**
-     * Place an order. The response carries the order's id, which is the
-     * customer's link to follow it. Customers who are signed in get it in
-     * their customer portal too.
+     * Place a signed-in customer's order. The response carries the order's
+     * id, which is the customer's link to follow it; it's in their customer
+     * portal too.
      */
     public function storeOrder(StoreOrderRequest $request, string $kitchen): Response
     {
-        $order = $this->service->place($request->kitchen(), $request->validated(), $request->user("sanctum"));
+        $order = $this->service->place($request->kitchen(), $request->validated(), $request->user());
 
         return response([
             "status" => true,
@@ -146,12 +153,14 @@ class PublicKitchenController extends Controller
             "reference" => $order->reference(),
             "status" => $order->status,
             "customerName" => $order->customer_name,
+            "fulfilment" => $order->fulfilment,
             "houseNumber" => $order->house_number,
             "notes" => $order->notes,
             "paymentMethod" => $order->payment_method,
             "isPaid" => (bool) $order->paid_at,
             "subtotal" => (float) $order->subtotal,
             "deliveryFee" => (float) $order->delivery_fee,
+            "serviceFee" => (float) $order->service_fee,
             "total" => (float) $order->total,
             "items" => $order
                 ->orderItems

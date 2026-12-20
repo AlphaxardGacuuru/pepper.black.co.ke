@@ -4,7 +4,8 @@ type OrderCreatedPayload = {
 	id: string
 	reference: string
 	customerName: string
-	houseNumber: string
+	fulfilment: "delivery" | "pickup"
+	houseNumber: string | null
 	total: number
 }
 

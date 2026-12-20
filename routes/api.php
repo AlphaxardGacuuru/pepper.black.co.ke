@@ -140,15 +140,15 @@ Route::middleware(['auth:sanctum', 'super-admin'])->group(function() {
 });
 
 /*
- * Customers: no account. A kitchen's menu, placing an order and following
- * it by its id.
+ * Customers: anyone can see a kitchen's menu and follow an order by its id,
+ * but placing one needs an account.
  */
 Route::prefix('public')
     ->group(function() {
         Route::get('kitchens', [PublicKitchenController::class, 'index']);
         Route::get('kitchens/{kitchen}', [PublicKitchenController::class, 'show']);
         Route::post('kitchens/{kitchen}/orders', [PublicKitchenController::class, 'storeOrder'])
-            ->middleware('throttle:10,1');
+            ->middleware(['auth:sanctum', 'throttle:10,1']);
         Route::get('orders/{id}', [PublicKitchenController::class, 'showOrder'])
             ->whereUuid('id');
     });

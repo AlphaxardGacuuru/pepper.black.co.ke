@@ -11,8 +11,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * A customer's order from a kitchen's public menu. Customers have no
- * account: who they are and where to deliver come with the order.
+ * A signed-in customer's order from a kitchen's public menu. Who they are
+ * and where to deliver come with each order, since a house number changes.
  */
 class StoreOrderRequest extends FormRequest
 {
@@ -27,15 +27,25 @@ class StoreOrderRequest extends FormRequest
     }
 
     /**
+     * Orders that don't say how they're fulfilled are delivered, as before
+     * pickup existed.
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->mergeIfMissing(["fulfilment" => Order::DELIVERY]);
+    }
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            "customerName" => ["required", "string", "max:255"],
-            "customerPhone" => ["required", "string", "regex:/^\+?[0-9 ]{9,15}$/"],
-            "customerEmail" => ["nullable", "email", "max:255"],
-            "houseNumber" => ["required", "string", "max:50"],
+            // Name and email come from the customer's (Google) account; the
+            // phone from their profile, asked for only when it has none.
+            "customerPhone" => [Rule::requiredIf(! $this->user()?->phone), "nullable", "string", "regex:/^\+?[0-9 ]{9,15}$/"],
+            "fulfilment" => ["required", Rule::in(Order::FULFILMENTS)],
+            "houseNumber" => ["exclude_unless:fulfilment," . Order::DELIVERY, "required", "string", "max:50"],
             "notes" => ["nullable", "string", "max:500"],
             "paymentMethod" => ["required", Rule::in(Order::PAYMENT_METHODS)],
             "items" => ["required", "array", "min:1", "max:50"],
@@ -58,8 +68,8 @@ class StoreOrderRequest extends FormRequest
     }
 
     /**
-     * The kitchen must be taking orders, and every item must be on its menu
-     * and available right now.
+     * The kitchen must be taking orders and offer the chosen delivery or
+     * pickup, and every item must be on its menu and available right now.
      *
      * @return array<int, callable>
      */
@@ -73,6 +83,12 @@ class StoreOrderRequest extends FormRequest
 
                 if (! $this->kitchen()->isOpenNow()) {
                     $validator->errors()->add("items", $this->kitchen()->name . " isn't taking orders right now.");
+
+                    return;
+                }
+
+                if (! in_array($this->input("fulfilment"), $this->kitchen()->fulfilments(), true)) {
+                    $validator->errors()->add("fulfilment", $this->kitchen()->name . " doesn't offer " . $this->input("fulfilment") . ".");
 
                     return;
                 }

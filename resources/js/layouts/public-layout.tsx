@@ -3,7 +3,7 @@ import AppLogoMark from "@/components/app-logo-mark"
 import LegalLinks from "@/components/legal/legal-links"
 import { Link } from "@/components/ui/link"
 
-/** The customer pages (a kitchen's menu and an order's progress) and the legal pages. No sidebar, no login. */
+/** The customer pages (a kitchen's menu and an order's progress) and the legal pages. No sidebar, and no login needed to open them. */
 export default function PublicLayout({ children }: { children: ReactNode }) {
 	return (
 		<div className="min-h-svh bg-background text-foreground">

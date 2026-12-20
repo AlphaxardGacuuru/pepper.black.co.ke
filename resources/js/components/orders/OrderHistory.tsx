@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { kes } from "@/components/kitchens/amounts"
+import OrderDetailsSheet from "@/components/orders/OrderDetailsSheet"
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge"
 import { useDebouncedValue } from "@/components/super/use-debounced-value"
 import { Card, CardContent } from "@/components/ui/card"
@@ -12,6 +13,7 @@ import {
 	ORDER_STATUSES,
 	ORDER_STATUS_LABELS,
 	PAYMENT_METHOD_LABELS,
+	orderDestination,
 	orderTime,
 	useOrders,
 	type Order,
@@ -19,13 +21,17 @@ import {
 
 const ALL = "all"
 
-/** Every order, newest first, searchable by customer, house or number. */
+/**
+ * Every order, newest first, searchable by customer, house or number.
+ * Clicking one shows who did what to it.
+ */
 export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
 	const [searchQuery, setSearchQuery] = useState("")
 	const [status, setStatus] = useState(ALL)
 	const [date, setDate] = useState("")
 	const [page, setPage] = useState(1)
 	const [perPage, setPerPage] = useState(20)
+	const [openOrder, setOpenOrder] = useState<Order | null>(null)
 
 	const search = useDebouncedValue(searchQuery)
 
@@ -43,12 +49,17 @@ export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
 			id: "reference",
 			header: "Order",
 			cell: ({ row }) => (
-				<div>
-					<p className="font-medium">{row.original.reference}</p>
+				<button
+					type="button"
+					className="cursor-pointer text-left"
+					onClick={() => setOpenOrder(row.original)}>
+					<p className="font-medium text-primary hover:underline">
+						{row.original.reference}
+					</p>
 					<p className="text-xs text-muted-foreground">
 						{orderTime(row.original.createdAt)}
 					</p>
-				</div>
+				</button>
 			),
 		},
 		{
@@ -58,7 +69,7 @@ export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
 				<div>
 					<p className="font-medium">{row.original.customerName}</p>
 					<p className="text-xs text-muted-foreground">
-						House {row.original.houseNumber} · {row.original.customerPhone}
+						{orderDestination(row.original)} · {row.original.customerPhone}
 					</p>
 				</div>
 			),
@@ -90,7 +101,12 @@ export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
 		{
 			id: "status",
 			header: "Status",
-			cell: ({ row }) => <OrderStatusBadge status={row.original.status} />,
+			cell: ({ row }) => (
+				<OrderStatusBadge
+					status={row.original.status}
+					fulfilment={row.original.fulfilment}
+				/>
+			),
 		},
 	]
 
@@ -158,6 +174,7 @@ export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
 							columns={columns}
 							data={orders?.data ?? []}
 							emptyMessage="No orders match."
+							onShow={setOpenOrder}
 							pagination={{
 								currentPage: orders?.meta.current_page ?? 1,
 								lastPage: orders?.meta.last_page ?? 1,
@@ -173,6 +190,11 @@ export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
 					)}
 				</div>
 			</CardContent>
+
+			<OrderDetailsSheet
+				order={openOrder}
+				onOpenChange={(open) => !open && setOpenOrder(null)}
+			/>
 		</Card>
 	)
 }

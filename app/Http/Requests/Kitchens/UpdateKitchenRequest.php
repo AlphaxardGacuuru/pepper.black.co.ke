@@ -36,8 +36,17 @@ class UpdateKitchenRequest extends FormRequest
             "phone" => ["sometimes", "required", "string", "max:20"],
             "description" => ["nullable", "string", "max:1000"],
             "deliveryFee" => ["sometimes", "nullable", "numeric", "min:0"],
+            ...StoreKitchenRequest::fulfilmentRules(),
             "isOpen" => ["sometimes", "boolean"],
             ...StoreKitchenRequest::openingHoursRules(),
         ];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [StoreKitchenRequest::offersAFulfilment($this->kitchen())];
     }
 }

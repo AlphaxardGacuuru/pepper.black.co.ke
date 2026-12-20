@@ -9,7 +9,7 @@ export default function CustomerOrderRow({ order }: { order: Order }) {
 	return (
 		<Link
 			variant="unstyled"
-			href={`/orders/${order.id}`}
+			href={`/customer/orders/${order.id}`}
 			className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-muted/50">
 			<div className="min-w-0 flex-1 space-y-1">
 				<div className="flex flex-wrap items-center gap-2">
@@ -28,7 +28,10 @@ export default function CustomerOrderRow({ order }: { order: Order }) {
 				<span className="text-sm font-semibold tabular-nums">
 					{kes(order.total)}
 				</span>
-				<OrderStatusBadge status={order.status} />
+				<OrderStatusBadge
+					status={order.status}
+					fulfilment={order.fulfilment}
+				/>
 			</div>
 			<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
 		</Link>

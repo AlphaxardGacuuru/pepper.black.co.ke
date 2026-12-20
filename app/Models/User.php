@@ -34,6 +34,8 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
     protected $fillable = [
         'name',
         'email',
+        'phone',
+        'house_number',
         'password',
         'settings',
     ];

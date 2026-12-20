@@ -44,7 +44,7 @@ class KitchenTest extends TestCase
             ->assertJsonPath('data.deliveryFee', 30)
             ->assertJsonPath('data.isOpen', true);
 
-        $response->assertJsonPath('data.url', url('/kitchens/' . $response->json('data.id')));
+        $response->assertJsonPath('data.url', url('/customer/kitchens/' . $response->json('data.id')));
 
         $this->assertDatabaseHas('kitchens', [
             'user_id' => $owner->id,
@@ -127,6 +127,29 @@ class KitchenTest extends TestCase
         $this->actingAs($staff, 'sanctum')
             ->deleteJson("/api/kitchens/{$kitchen->id}")
             ->assertForbidden();
+    }
+
+    public function test_a_kitchen_offers_delivery_pickup_or_both_but_never_neither(): void
+    {
+        $owner = $this->owner();
+        $kitchen = $this->kitchenFor($owner);
+
+        $this->actingAs($owner, 'sanctum')
+            ->putJson("/api/kitchens/{$kitchen->id}", ['offersPickup' => true])
+            ->assertOk()
+            ->assertJsonPath('data.offersDelivery', true)
+            ->assertJsonPath('data.offersPickup', true);
+
+        $this->actingAs($owner, 'sanctum')
+            ->putJson("/api/kitchens/{$kitchen->id}", ['offersDelivery' => false])
+            ->assertOk()
+            ->assertJsonPath('data.offersDelivery', false)
+            ->assertJsonPath('data.offersPickup', true);
+
+        $this->actingAs($owner, 'sanctum')
+            ->putJson("/api/kitchens/{$kitchen->id}", ['offersPickup' => false])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['offersDelivery' => 'Offer delivery, pickup or both.']);
     }
 
     public function test_renaming_a_kitchen_changes_its_link(): void

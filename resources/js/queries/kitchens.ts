@@ -50,6 +50,8 @@ export type Kitchen = {
 	phone: string
 	description: string | null
 	deliveryFee: number
+	offersDelivery: boolean
+	offersPickup: boolean
 	/** The owner's "taking orders" switch. */
 	isOpen: boolean
 	/** Working days and hours; null for none set (the switch decides). */
@@ -72,6 +74,8 @@ export type KitchenPayload = {
 	phone: string
 	description: string
 	deliveryFee: number
+	offersDelivery: boolean
+	offersPickup: boolean
 	isOpen: boolean
 	openingHours: OpeningHours | null
 }
@@ -109,7 +113,7 @@ export function useKitchens(params: KitchenListParams) {
 	})
 }
 
-export function useKitchenOptions() {
+export function useKitchenOptions({ enabled = true }: { enabled?: boolean } = {}) {
 	return useQuery({
 		queryKey: ["kitchens", "options"],
 		queryFn: () =>
@@ -117,6 +121,7 @@ export function useKitchenOptions() {
 				params: { idAndName: true },
 			}).then((res) => res.data.data),
 		staleTime: 60 * 1000,
+		enabled,
 	})
 }
 

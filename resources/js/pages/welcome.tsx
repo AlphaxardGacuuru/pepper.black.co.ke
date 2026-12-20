@@ -244,7 +244,7 @@ export default function Welcome() {
 							<ArrowRight className="size-4" />
 						</Link>
 						<Link
-							href="/kitchens"
+							href="/customer/dashboard"
 							variant="outline"
 							size="lg">
 							<Store className="size-4" />

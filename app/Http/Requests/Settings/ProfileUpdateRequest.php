@@ -17,6 +17,21 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        return [
+            ...$this->profileRules($this->user()->id),
+            // The same details checkout asks for, so they're filled in there.
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9 ]{9,15}$/'],
+            'house_number' => ['nullable', 'string', 'max:50'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'phone.regex' => 'Enter a phone number like 0712 345 678.',
+        ];
     }
 }

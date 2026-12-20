@@ -18,4 +18,10 @@ require __DIR__ . '/settings.php';
 // Breadcrumbs link the portal root; the dashboard is its landing page.
 Route::redirect('admin', '/admin/dashboard');
 
+// Storefront and tracking links shared before they moved under /customer.
+Route::permanentRedirect('kitchens', '/customer/dashboard');
+Route::permanentRedirect('customer/kitchens', '/customer/dashboard');
+Route::permanentRedirect('kitchens/{kitchen}', '/customer/kitchens/{kitchen}');
+Route::permanentRedirect('orders/{order}', '/customer/orders/{order}');
+
 Route::fallback(fn () => view('app'));

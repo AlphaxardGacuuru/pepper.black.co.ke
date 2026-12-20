@@ -22,7 +22,7 @@ type Props = {
 	onSubmit: (payload: KitchenPayload) => void
 }
 
-/** Name, where it is, how customers reach it and what delivery costs. */
+/** Name, where it is, how customers reach it, and delivery or pickup. */
 export default function KitchenForm({
 	kitchen,
 	submitText,
@@ -38,6 +38,12 @@ export default function KitchenForm({
 	const [deliveryFee, setDeliveryFee] = useState(
 		String(kitchen?.deliveryFee ?? "0")
 	)
+	const [offersDelivery, setOffersDelivery] = useState(
+		kitchen?.offersDelivery ?? true
+	)
+	const [offersPickup, setOffersPickup] = useState(
+		kitchen?.offersPickup ?? false
+	)
 	const [isOpen, setIsOpen] = useState(kitchen?.isOpen ?? true)
 	const [openingHours, setOpeningHours] = useState(
 		kitchen?.openingHours ?? null
@@ -52,6 +58,8 @@ export default function KitchenForm({
 			phone: phone.trim(),
 			description,
 			deliveryFee: Number(deliveryFee || 0),
+			offersDelivery,
+			offersPickup,
 			isOpen,
 			openingHours,
 		})
@@ -117,18 +125,61 @@ export default function KitchenForm({
 					icon={Truck}
 					title="Orders"
 				/>
+				{/* A kitchen offers at least one: the last one on can't be switched off. */}
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					{/* Delivery Fee Start */}
-					<Input
-						label="Delivery fee (KES)"
-						inputMode="decimal"
-						value={formatAmount(deliveryFee)}
-						onChange={(event) => setDeliveryFee(rawAmount(event.target.value))}
-						error={errors.deliveryFee}
-						helperText="Added to every order. 0 for free delivery."
-					/>
-					{/* Delivery Fee End */}
 					<div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+						<div>
+							<Label htmlFor="kitchen-offers-delivery">Delivery</Label>
+							<p className="text-xs text-muted-foreground">
+								You bring orders to the customer's house.
+							</p>
+						</div>
+						{/* Offers Delivery Start */}
+						<Switch
+							id="kitchen-offers-delivery"
+							checked={offersDelivery}
+							disabled={offersDelivery && !offersPickup}
+							onCheckedChange={setOffersDelivery}
+						/>
+						{/* Offers Delivery End */}
+					</div>
+					<div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+						<div>
+							<Label htmlFor="kitchen-offers-pickup">Pickup</Label>
+							<p className="text-xs text-muted-foreground">
+								Customers collect orders from you.
+							</p>
+						</div>
+						{/* Offers Pickup Start */}
+						<Switch
+							id="kitchen-offers-pickup"
+							checked={offersPickup}
+							disabled={offersPickup && !offersDelivery}
+							onCheckedChange={setOffersPickup}
+						/>
+						{/* Offers Pickup End */}
+					</div>
+				</div>
+				{errors.offersDelivery && (
+					<p className="text-sm text-destructive">{errors.offersDelivery}</p>
+				)}
+				{/* Lined up with the fee input itself, not its hint underneath. */}
+				<div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+					{offersDelivery && (
+						<>
+							{/* Delivery Fee Start */}
+							<Input
+								label="Delivery fee (KES)"
+								inputMode="decimal"
+								value={formatAmount(deliveryFee)}
+								onChange={(event) => setDeliveryFee(rawAmount(event.target.value))}
+								error={errors.deliveryFee}
+								helperText="Added to delivery orders. 0 for free delivery."
+							/>
+							{/* Delivery Fee End */}
+						</>
+					)}
+					<div className="flex min-h-14 items-center justify-between gap-4 rounded-lg border px-3 py-2">
 						<div>
 							<Label htmlFor="kitchen-is-open">Taking orders</Label>
 							<p className="text-xs text-muted-foreground">

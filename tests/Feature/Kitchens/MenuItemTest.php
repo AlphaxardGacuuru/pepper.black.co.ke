@@ -102,6 +102,7 @@ class MenuItemTest extends TestCase
         $item = $this->menuItemFor($kitchen, ['name' => 'Samosa', 'price' => 30]);
 
         $order = $this
+            ->actingAs($this->owner(), 'sanctum')
             ->postJson("/api/public/kitchens/{$kitchen->id}/orders", [
                 'customerName' => 'Wanjiru',
                 'customerPhone' => '0712345678',

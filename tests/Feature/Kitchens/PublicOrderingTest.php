@@ -6,6 +6,8 @@ use App\Events\OrderCreatedEvent;
 use App\Models\Kitchen;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\Setting;
+use App\Models\User;
 use App\Notifications\NewOrderNotification;
 use App\Notifications\OrderPlacedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,8 +17,8 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Customers have no account: they see a kitchen's menu, order with their
- * name, phone, email and house number, and follow the order by its id.
+ * Anyone sees a kitchen's menu and follows an order by its id. Signed-in
+ * customers order with their name, phone, email and house number.
  */
 class PublicOrderingTest extends TestCase
 {
@@ -28,6 +30,8 @@ class PublicOrderingTest extends TestCase
 
     private MenuItem $chapati;
 
+    private User $customer;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,6 +39,15 @@ class PublicOrderingTest extends TestCase
         $this->kitchen = $this->kitchenFor($this->owner(), ['name' => 'Tamu Bites', 'delivery_fee' => 30]);
         $this->pilau = $this->menuItemFor($this->kitchen, ['name' => 'Pilau', 'price' => 250]);
         $this->chapati = $this->menuItemFor($this->kitchen, ['name' => 'Chapati', 'price' => 20]);
+
+        // Signed in with Google: a name and email, but no phone yet.
+        $this->customer = User::factory()->create([
+            'name' => 'Wanjiru Kamau',
+            'email' => 'wanjiru@example.com',
+            'phone' => null,
+        ]);
+
+        $this->actingAs($this->customer, 'sanctum');
     }
 
     /**
@@ -43,9 +56,7 @@ class PublicOrderingTest extends TestCase
     private function order(array $overrides = []): array
     {
         return [
-            'customerName' => 'Wanjiru Kamau',
             'customerPhone' => '0712 345 678',
-            'customerEmail' => 'wanjiru@example.com',
             'houseNumber' => 'C12',
             'notes' => 'No onions please',
             'paymentMethod' => 'mpesa',
@@ -197,14 +208,50 @@ class PublicOrderingTest extends TestCase
         );
     }
 
-    public function test_no_receipt_is_emailed_without_an_email(): void
+    public function test_the_name_and_email_come_from_the_customers_account(): void
     {
-        Notification::fake();
+        $id = $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order([
+            'customerName' => 'Someone Else',
+            'customerEmail' => 'someone@example.com',
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.customerName', 'Wanjiru Kamau')
+            ->json('data.id');
 
-        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['customerEmail' => null]))
+        $this->assertDatabaseHas('orders', [
+            'id' => $id,
+            'customer_name' => 'Wanjiru Kamau',
+            'customer_email' => 'wanjiru@example.com',
+        ]);
+    }
+
+    public function test_a_phone_given_at_checkout_is_saved_to_an_empty_profile(): void
+    {
+        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['customerPhone' => '0712 345 678']))
             ->assertCreated();
 
-        Notification::assertNotSentTo(new AnonymousNotifiable, OrderPlacedNotification::class);
+        $this->assertSame('0712 345 678', $this->customer->refresh()->phone);
+
+        // From then on the profile's phone is used, and none is asked for.
+        $id = $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['customerPhone' => null]))
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->assertDatabaseHas('orders', ['id' => $id, 'customer_phone' => '0712 345 678']);
+    }
+
+    public function test_a_phone_given_at_checkout_does_not_replace_the_profiles(): void
+    {
+        $this->customer
+            ->forceFill(['phone' => '0722 000 111'])
+            ->save();
+
+        $id = $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['customerPhone' => '0712 345 678']))
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->assertDatabaseHas('orders', ['id' => $id, 'customer_phone' => '0712 345 678']);
+        $this->assertSame('0722 000 111', $this->customer->refresh()->phone);
     }
 
     public function test_a_new_order_is_broadcast_to_the_kitchen(): void
@@ -220,20 +267,20 @@ class PublicOrderingTest extends TestCase
         );
     }
 
-    public function test_an_order_needs_contact_details_a_house_and_items(): void
+    public function test_an_order_needs_a_phone_a_house_and_items(): void
     {
         $this->postJson('/api/public/kitchens/tamu-bites/orders', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['customerName', 'customerPhone', 'houseNumber', 'paymentMethod', 'items']);
+            ->assertJsonValidationErrors(['customerPhone', 'houseNumber', 'paymentMethod', 'items'])
+            ->assertJsonMissingValidationErrors(['customerName', 'customerEmail']);
 
         $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order([
             'customerPhone' => 'call me',
-            'customerEmail' => 'not-an-email',
             'paymentMethod' => 'card',
             'items' => [['menuItemId' => $this->pilau->id, 'quantity' => 0]],
         ]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['customerPhone', 'customerEmail', 'paymentMethod', 'items.0.quantity']);
+            ->assertJsonValidationErrors(['customerPhone', 'paymentMethod', 'items.0.quantity']);
     }
 
     public function test_an_order_needs_the_terms_accepted(): void
@@ -302,5 +349,111 @@ class PublicOrderingTest extends TestCase
 
         $this->getJson('/api/public/orders/' . fake()->uuid())
             ->assertNotFound();
+    }
+
+    public function test_every_order_pays_the_platform_service_fee(): void
+    {
+        Setting::query()->create(['key' => Order::SERVICE_FEE_SETTING, 'value' => '15']);
+
+        $this->getJson('/api/public/kitchens/tamu-bites')
+            ->assertOk()
+            ->assertJsonPath('data.serviceFee', ['type' => 'flat', 'value' => 15]);
+
+        $id = $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order())
+            ->assertCreated()
+            ->assertJsonPath('data.subtotal', 560)
+            ->assertJsonPath('data.deliveryFee', 30)
+            ->assertJsonPath('data.serviceFee', 15)
+            ->assertJsonPath('data.total', 605)
+            ->json('data.id');
+
+        // A later change doesn't touch orders already placed.
+        Setting::query()
+            ->where('key', Order::SERVICE_FEE_SETTING)
+            ->update(['value' => '20']);
+
+        $this->getJson("/api/public/orders/{$id}")
+            ->assertJsonPath('data.serviceFee', 15)
+            ->assertJsonPath('data.total', 605);
+    }
+
+    public function test_the_service_fee_can_be_a_percentage_of_the_dishes(): void
+    {
+        Setting::query()->create(['key' => Order::SERVICE_FEE_SETTING, 'value' => '5']);
+        Setting::query()->create(['key' => Order::SERVICE_FEE_TYPE_SETTING, 'value' => 'percentage']);
+
+        $this->getJson('/api/public/kitchens/tamu-bites')
+            ->assertJsonPath('data.serviceFee', ['type' => 'percentage', 'value' => 5]);
+
+        // 5% of the 560 in dishes, not of the delivery fee.
+        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order())
+            ->assertCreated()
+            ->assertJsonPath('data.subtotal', 560)
+            ->assertJsonPath('data.serviceFee', 28)
+            ->assertJsonPath('data.total', 618);
+    }
+
+    public function test_a_pickup_order_has_no_delivery_fee_or_house_number(): void
+    {
+        $this->kitchen
+            ->forceFill(['offers_pickup' => true])
+            ->save();
+
+        $this->getJson('/api/public/kitchens/tamu-bites')
+            ->assertJsonPath('data.offersDelivery', true)
+            ->assertJsonPath('data.offersPickup', true);
+
+        $id = $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order([
+            'fulfilment' => 'pickup',
+            'houseNumber' => '',
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.fulfilment', 'pickup')
+            ->assertJsonPath('data.houseNumber', null)
+            ->assertJsonPath('data.deliveryFee', 0)
+            ->assertJsonPath('data.total', 560)
+            ->json('data.id');
+
+        $this->assertDatabaseHas('orders', ['id' => $id, 'fulfilment' => 'pickup', 'house_number' => null]);
+    }
+
+    public function test_customers_only_choose_what_the_kitchen_offers(): void
+    {
+        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['fulfilment' => 'pickup']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['fulfilment' => "Tamu Bites doesn't offer pickup."]);
+
+        $this->kitchen
+            ->forceFill(['offers_delivery' => false, 'offers_pickup' => true])
+            ->save();
+
+        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['fulfilment' => 'delivery']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['fulfilment' => "Tamu Bites doesn't offer delivery."]);
+    }
+
+    public function test_a_delivery_still_needs_a_house_number(): void
+    {
+        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order([
+            'fulfilment' => 'delivery',
+            'houseNumber' => '',
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['houseNumber']);
+    }
+
+    public function test_links_shared_before_the_move_redirect_under_customer(): void
+    {
+        $this->get('/kitchens')
+            ->assertRedirect('/customer/dashboard');
+
+        $this->get('/customer/kitchens')
+            ->assertRedirect('/customer/dashboard');
+
+        $this->get('/kitchens/tamu-bites')
+            ->assertRedirect('/customer/kitchens/tamu-bites');
+
+        $this->get("/orders/{$this->kitchen->id}")
+            ->assertRedirect("/customer/orders/{$this->kitchen->id}");
     }
 }

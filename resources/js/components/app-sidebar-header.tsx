@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/breadcrumbs"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { ConnectionStatus } from "@/components/connection-status"
 import { Link } from "@/components/ui/link"
 import {
@@ -14,9 +15,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useSidebar } from "@/components/ui/sidebar"
 import { useApp } from "@/contexts/AppContext"
 import { useCurrentUrl } from "@/hooks/use-current-url"
+import { useInitials } from "@/hooks/use-initials"
 import { isSuperAdmin } from "@/middleware/auth"
 import {
 	detectPortal,
@@ -38,6 +40,9 @@ const portalIcons: Record<PortalKind, LucideIcon> = {
 	customer: ShoppingBag,
 }
 
+const isNonEmptyList = (value: unknown): boolean =>
+	Array.isArray(value) && value.length > 0
+
 export function AppSidebarHeader({
 	breadcrumbs = [],
 	variant = "default",
@@ -46,21 +51,39 @@ export function AppSidebarHeader({
 	variant?: "default" | "floating"
 }) {
 	const props = useApp()
+	const { toggleSidebar } = useSidebar()
+	const getInitials = useInitials()
 	const { currentUrl } = useCurrentUrl()
 	const currentPortal = detectPortal(currentUrl)
 	const portalVisual = getPortalVisual(currentPortal)
 	const isAdminRoute = currentUrl.startsWith("/admin/")
 	const CurrentPortalIcon = portalIcons[currentPortal]
+	const isCustomerPortal = currentPortal === "customer"
 	const portals = props.auth
 		? getAvailablePortals(props.auth, currentUrl, isSuperAdmin(props.auth))
 		: []
 
-	const { data: kitchens = [] } = useKitchenOptions()
+	// A customer who runs no kitchen (owner or staff) and isn't the super
+	// admin has nowhere else to switch to from the customer portal.
+	const showPortals =
+		Boolean(props.auth) &&
+		(!isCustomerPortal ||
+			isSuperAdmin(props.auth) ||
+			isNonEmptyList(props.auth?.kitchenIds) ||
+			isNonEmptyList(props.auth?.assignedKitchenIds))
+
+	// Only the admin portal's kitchen picker needs them; guests on the
+	// customer pages have no kitchens to list.
+	const { data: kitchens = [] } = useKitchenOptions({
+		enabled: isAdminRoute && Boolean(props.auth),
+	})
+
+	const showsKitchenPicker = isAdminRoute && kitchens.length > 0
 
 	return (
 		<header
 			className={cn(
-				"sticky top-0 z-30 flex shrink-0 flex-col gap-2 py-3 text-sidebar-foreground transition-[width,height] ease-linear md:h-16 md:flex-row md:items-center md:py-0 md:group-has-data-[collapsible=icon]/sidebar-wrapper:h-12",
+				"sticky top-0 z-30 flex shrink-0 flex-row flex-wrap items-center gap-2 py-3 md:flex-nowrap text-sidebar-foreground transition-[width,height] ease-linear md:h-16 md:py-0 md:group-has-data-[collapsible=icon]/sidebar-wrapper:h-12",
 				variant === "default" &&
 					"border-b border-sidebar-border bg-sidebar px-6 md:px-4",
 				variant === "floating" &&
@@ -68,16 +91,50 @@ export function AppSidebarHeader({
 				portalVisual.headerClass
 			)}>
 			<div className="flex min-w-0 flex-1 items-center gap-2">
-				<SidebarTrigger className="-ml-1" />
-				<div className="min-w-0 flex-1">
-					<Breadcrumbs breadcrumbs={breadcrumbs} />
-				</div>
+				{props.auth && (
+					<button
+						type="button"
+						onClick={toggleSidebar}
+						aria-label="Toggle sidebar"
+						className="relative flex size-9 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-80">
+						<Avatar className="size-9">
+							<AvatarImage
+								src={props.auth.avatar}
+								alt={props.auth.name}
+							/>
+							<AvatarFallback className="text-xs">
+								{getInitials(props.auth.name)}
+							</AvatarFallback>
+						</Avatar>
+					</button>
+				)}
+				{/* No breadcrumbs on phones, nor in the customer portal, whose pages are one level deep. */}
+				{!isCustomerPortal && (
+					<div className="hidden min-w-0 flex-1 md:block">
+						<Breadcrumbs breadcrumbs={breadcrumbs} />
+					</div>
+				)}
 			</div>
-			<div className="flex flex-wrap justify-between items-center gap-2">
+			<div className="flex items-center justify-end gap-2">
 				<ConnectionStatus />
 				<NotificationsBell />
+				{!props.auth && (
+					<Link
+						href="/login"
+						variant="outline"
+						size="sm">
+						Log in
+					</Link>
+				)}
+			</div>
+			{/* On admin phones the kitchen picker and portal dropdown take their own row, at either end. */}
+			<div
+				className={cn(
+					"flex items-center gap-2",
+					showsKitchenPicker && "w-full justify-between md:w-auto md:justify-end"
+				)}>
 				{/* Kitchens Dropdown Start */}
-				{isAdminRoute && kitchens.length > 0 && (
+				{showsKitchenPicker && (
 					<Select
 						value={props.selectedKitchenId}
 						onValueChange={props.setSelectedKitchenId}>
@@ -101,7 +158,7 @@ export function AppSidebarHeader({
 				)}
 				{/* Kitchens Dropdown End */}
 				{/* Portal Dropdown Start */}
-				{props.auth && (
+				{showPortals && (
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<button

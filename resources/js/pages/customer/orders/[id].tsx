@@ -27,6 +27,15 @@ const STEPS: { status: OrderStatus; label: string; detail: string }[] = [
 	{ status: "delivered", label: "Delivered", detail: "Enjoy your meal!" },
 ]
 
+/** A pickup order moves through the same statuses, named for collecting it. */
+const PICKUP_STEPS = STEPS.map((step) =>
+	step.status === "out_for_delivery"
+		? { ...step, label: "Ready to collect", detail: "Collect it from the kitchen" }
+		: step.status === "delivered"
+			? { ...step, label: "Collected" }
+			: step
+)
+
 /** Where the customer follows their order. Refreshes until it's delivered. */
 export default function OrderTrackingPage({ id }: { id: string }) {
 	const { data: order, isLoading, isError } = usePublicOrder(id)
@@ -50,7 +59,9 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 		)
 	}
 
-	const currentStep = STEPS.findIndex((step) => step.status === order.status)
+	const isPickup = order.fulfilment === "pickup"
+	const steps = isPickup ? PICKUP_STEPS : STEPS
+	const currentStep = steps.findIndex((step) => step.status === order.status)
 	const isCancelled = order.status === "cancelled"
 
 	return (
@@ -62,7 +73,9 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 					<p className="text-sm text-muted-foreground">{order.kitchen.name}</p>
 					<h1 className="text-2xl font-bold">Order {order.reference}</h1>
 					<p className="text-sm text-muted-foreground">
-						For {order.customerName}, house {order.houseNumber}
+						{isPickup
+							? `For ${order.customerName}, to collect`
+							: `For ${order.customerName}, house ${order.houseNumber}`}
 					</p>
 				</div>
 
@@ -84,7 +97,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 							<ol
 								className="space-y-4"
 								aria-label="Order progress">
-								{STEPS.map((step, index) => {
+								{steps.map((step, index) => {
 									const isDone = index < currentStep
 									const isCurrent = index === currentStep
 
@@ -147,8 +160,14 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 							))}
 							{order.deliveryFee > 0 && (
 								<li className="flex justify-between gap-2 text-muted-foreground">
-									<span>Delivery</span>
+									<span>Delivery fee</span>
 									<span className="tabular-nums">{kes(order.deliveryFee)}</span>
+								</li>
+							)}
+							{order.serviceFee > 0 && (
+								<li className="flex justify-between gap-2 text-muted-foreground">
+									<span>Service fee</span>
+									<span className="tabular-nums">{kes(order.serviceFee)}</span>
 								</li>
 							)}
 							<li className="flex justify-between gap-2 border-t pt-2 font-semibold">
@@ -159,7 +178,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 						<p className="text-sm text-muted-foreground">
 							{order.isPaid
 								? "Paid. Thank you!"
-								: `Pay ${PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod} on delivery.`}
+								: `Pay ${PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod} ${isPickup ? "when you collect it" : "on delivery"}.`}
 						</p>
 						{order.notes && (
 							<p className="text-sm">
@@ -171,7 +190,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 				</Card>
 				{/* Summary End */}
 
-				<div className="flex flex-wrap gap-2">
+				<div className="flex flex-wrap items-center justify-between gap-2">
 					<a
 						href={`tel:${order.kitchen.phone}`}
 						className="inline-flex h-9 items-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent">
@@ -179,7 +198,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 						Call {order.kitchen.name}
 					</a>
 					<Link
-						href={`/kitchens/${order.kitchen.id}`}
+						href={`/customer/kitchens/${order.kitchen.id}`}
 						variant="solid"
 						text="Order again"
 					/>

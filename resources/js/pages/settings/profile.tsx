@@ -22,6 +22,8 @@ export default function Profile({
 	const user = {
 		name: auth?.name ?? "",
 		email: auth?.email ?? "",
+		phone: typeof auth?.phone === "string" ? auth.phone : "",
+		houseNumber: typeof auth?.houseNumber === "string" ? auth.houseNumber : "",
 		email_verified_at: auth?.email_verified_at ?? null,
 	}
 	const [processing, setProcessing] = useState(false)
@@ -41,6 +43,8 @@ export default function Profile({
 			})
 			const finalUrl = (response.request as XMLHttpRequest | null)?.responseURL
 			if (finalUrl) {
+				// Load the saved details on reload, not the account cached from before.
+				localStorage.removeItem("auth")
 				window.location.assign(finalUrl)
 			}
 		} catch (err: unknown) {
@@ -76,12 +80,13 @@ export default function Profile({
 				<Heading
 					variant="small"
 					title="Profile information"
-					description="Update your name and email address"
+					description="Update your name, email address and delivery details"
 				/>
 
 				<form
 					onSubmit={handleSubmit}
 					className="space-y-6">
+					{/* Name Start */}
 					<div className="grid gap-2">
 						<Input
 							id="name"
@@ -98,7 +103,9 @@ export default function Profile({
 							message={errors.name}
 						/>
 					</div>
+					{/* Name End */}
 
+					{/* Email Start */}
 					<div className="grid gap-2">
 						<Input
 							id="email"
@@ -116,6 +123,7 @@ export default function Profile({
 							message={errors.email}
 						/>
 					</div>
+					{/* Email End */}
 
 					{mustVerifyEmail && user.email_verified_at === null && (
 						<div>
@@ -136,6 +144,45 @@ export default function Profile({
 							)}
 						</div>
 					)}
+
+					{/* Phone Start */}
+					<div className="grid gap-2">
+						<Input
+							id="phone"
+							label="Phone (e.g. 0712 345 678)"
+							type="tel"
+							inputMode="tel"
+							className="mt-1 block w-full"
+							defaultValue={user.phone}
+							name="phone"
+							autoComplete="tel"
+							helperText="Filled in for you when you order from a kitchen."
+						/>
+
+						<InputError
+							className="mt-2"
+							message={errors.phone}
+						/>
+					</div>
+					{/* Phone End */}
+
+					{/* House Number Start */}
+					<div className="grid gap-2">
+						<Input
+							id="house_number"
+							label="House number (e.g. C12)"
+							className="mt-1 block w-full"
+							defaultValue={user.houseNumber}
+							name="house_number"
+							helperText="Where kitchens deliver your orders."
+						/>
+
+						<InputError
+							className="mt-2"
+							message={errors.house_number}
+						/>
+					</div>
+					{/* House Number End */}
 
 					<div className="flex items-center gap-4">
 						<Button

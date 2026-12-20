@@ -67,14 +67,13 @@ class CustomerPortalTest extends TestCase
             ->user_id);
     }
 
-    public function test_a_guest_order_belongs_to_no_one(): void
+    public function test_a_guest_cannot_place_an_order(): void
     {
         $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->checkout())
-            ->assertCreated();
+            ->assertUnauthorized();
 
-        $this->assertNull(Order::query()
-            ->sole()
-            ->user_id);
+        $this->assertSame(0, Order::query()
+            ->count());
     }
 
     public function test_the_customer_sees_only_their_own_orders(): void

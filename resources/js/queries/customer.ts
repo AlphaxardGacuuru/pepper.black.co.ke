@@ -43,3 +43,15 @@ export function useCustomerOrders(params: CustomerOrderParams) {
 		placeholderData: (previous) => previous,
 	})
 }
+
+/** The user's newest order, to fill in the checkout with the same details. */
+export function useLastOrder(enabled: boolean) {
+	return useQuery({
+		queryKey: ["customer", "orders", "last"],
+		queryFn: () =>
+			Axios.get<Paginated<Order>>("api/customer/orders", {
+				params: { perPage: 1 },
+			}).then((res) => res.data.data[0] ?? null),
+		enabled,
+	})
+}

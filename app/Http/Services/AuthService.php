@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Models\Order;
 use App\Models\Referral;
 use App\Models\User;
 use App\Notifications\WelcomeNotification;
@@ -79,6 +80,8 @@ class AuthService extends Service
                 $user->forceFill($attributes)->save();
             }
 
+            $this->claimGuestOrders($user);
+
             return $user;
         }
 
@@ -104,7 +107,21 @@ class AuthService extends Service
         $user->notify(new WelcomeNotification);
         event(new Registered($user));
 
+        $this->claimGuestOrders($user);
+
         return $user;
+    }
+
+    /**
+     * Orders placed without an account before sign-in was needed, under
+     * the email Google just proved is theirs, so their history isn't empty.
+     */
+    protected function claimGuestOrders(User $user): void
+    {
+        Order::query()
+            ->whereNull('user_id')
+            ->where('customer_email', $user->email)
+            ->update(['user_id' => $user->id]);
     }
 
     /**

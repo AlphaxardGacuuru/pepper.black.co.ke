@@ -59,7 +59,7 @@ class SupportUserContext
                 ->limit(self::RECENT)
                 ->get()
                 ->map(fn (Kitchen $kitchen) => sprintf(
-                    '%s (%s): %s, %d menu items, %d orders in total, %d still open, delivery fee KES %s, storefront %s',
+                    '%s (%s): %s, %d menu items, %d orders in total, %d still open, offers %s, delivery fee KES %s, storefront %s',
                     $kitchen->name,
                     $kitchen->location,
                     match (true) {
@@ -72,8 +72,9 @@ class SupportUserContext
                     $kitchen->orders()
                         ->open()
                         ->count(),
+                    implode(' and ', $kitchen->fulfilments()),
                     $kitchen->delivery_fee,
-                    url("/kitchens/{$kitchen->slug}"),
+                    url("/customer/kitchens/{$kitchen->slug}"),
                 ))
                 ->all(),
         );

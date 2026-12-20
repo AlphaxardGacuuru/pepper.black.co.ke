@@ -37,7 +37,7 @@ class NewOrderNotification extends Notification implements ShouldQueue
     protected function bodyLine(): string
     {
         return str($this->order->customer_name)
-            ->append(" (house ", $this->order->house_number, ") ordered KES ")
+            ->append($this->order->isPickup() ? " (pickup)" : " (house " . $this->order->house_number . ")", " ordered KES ")
             ->append(number_format($this->order->total))
             ->append(" from ", $this->order->kitchen->name, ".")
             ->toString();

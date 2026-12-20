@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { ORDER_STATUS_LABELS, type OrderStatus } from "@/queries/orders"
+import { orderStatusLabel, type Fulfilment, type OrderStatus } from "@/queries/orders"
 
 const STATUS_CLASSES: Record<OrderStatus, string> = {
 	pending: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
@@ -12,16 +12,19 @@ const STATUS_CLASSES: Record<OrderStatus, string> = {
 
 export default function OrderStatusBadge({
 	status,
+	fulfilment,
 	className,
 }: {
 	status: OrderStatus
+	/** Pickup orders name their last steps for collecting. */
+	fulfilment?: Fulfilment
 	className?: string
 }) {
 	return (
 		<Badge
 			variant="outline"
 			className={cn("border-transparent", STATUS_CLASSES[status], className)}>
-			{ORDER_STATUS_LABELS[status]}
+			{orderStatusLabel(status, fulfilment)}
 		</Badge>
 	)
 }
