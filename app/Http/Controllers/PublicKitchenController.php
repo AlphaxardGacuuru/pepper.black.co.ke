@@ -148,6 +148,8 @@ class PublicKitchenController extends Controller
      */
     protected function orderData(Order $order): array
     {
+        $order->loadMissing(Order::STEP_USERS);
+
         return [
             "id" => $order->id,
             "reference" => $order->reference(),
@@ -171,6 +173,7 @@ class PublicKitchenController extends Controller
                     "subtotal" => (float) $item->subtotal,
                 ])
                 ->values(),
+            "steps" => $this->steps($order),
             "kitchen" => [
                 "id" => $order->kitchen->id,
                 "name" => $order->kitchen->name,
@@ -179,5 +182,31 @@ class PublicKitchenController extends Controller
             "createdAt" => $order->created_at?->toDateTimeString(),
             "updatedAt" => $order->updated_at?->toDateTimeString(),
         ];
+    }
+
+    /**
+     * When each status was reached and who moved the order there, keyed by
+     * status. Anyone with the tracking link sees this, so staff show by
+     * first name only.
+     *
+     * @return array<string, array{at: ?string, by: ?string}>
+     */
+    protected function steps(Order $order): array
+    {
+        return collect([
+            Order::PENDING => [$order->created_at, $order->customer_name],
+            Order::PREPARING => [$order->picked_at, $order->pickedBy?->name],
+            Order::OUT_FOR_DELIVERY => [$order->prepared_at, $order->preparedBy?->name],
+            Order::DELIVERED => [$order->delivered_at, $order->deliveredBy?->name],
+            Order::CANCELLED => [$order->cancelled_at, $order->cancelledBy?->name],
+        ])
+            ->filter(fn (array $step) => $step[0] !== null)
+            ->map(fn (array $step, string $status) => [
+                "at" => $step[0]->toDateTimeString(),
+                "by" => $status === Order::PENDING || $step[1] === null
+                    ? $step[1]
+                    : str($step[1])->before(" ")->toString(),
+            ])
+            ->all();
     }
 }

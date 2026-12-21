@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 import GoogleIcon from "@/components/google-icon"
 import { kes } from "@/components/kitchens/amounts"
+import LegalLinks from "@/components/legal/legal-links"
 import TermsConsent from "@/components/legal/terms-consent"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -307,6 +308,10 @@ export default function KitchenMenuPage({ id }: { id: string }) {
 	const profilePhone = typeof auth?.phone === "string" ? auth.phone : ""
 	const asksForPhone = !auth || !profilePhone
 
+	// Terms are agreed once, on sign up (guests agree by continuing with
+	// Google). Only an account made for them by a kitchen is asked here.
+	const asksForTerms = Boolean(auth) && !auth?.termsAcceptedAt
+
 	// Signed in: fill in whatever's blank from their profile, then their last order.
 	useEffect(() => {
 		if (!auth) {
@@ -331,7 +336,8 @@ export default function KitchenMenuPage({ id }: { id: string }) {
 			notes,
 			fulfilment,
 			paymentMethod,
-			termsAccepted,
+			// Continuing with Google is agreeing to the terms under the button.
+			termsAccepted: true,
 		})
 		setRedirecting(true)
 
@@ -379,7 +385,7 @@ export default function KitchenMenuPage({ id }: { id: string }) {
 	const onSubmit = (event: FormEvent) => {
 		event.preventDefault()
 
-		if (!termsAccepted) {
+		if (asksForTerms && !termsAccepted) {
 			setErrors({
 				terms:
 					"Please accept the Terms of Service and Privacy Policy to place your order.",
@@ -743,17 +749,21 @@ export default function KitchenMenuPage({ id }: { id: string }) {
 									)}
 								</div>
 
-								{/* Terms Start */}
-								<TermsConsent
-									id="order-terms"
-									checked={termsAccepted}
-									onCheckedChange={(checked) => {
-										setTermsAccepted(checked)
-										setErrors((current) => ({ ...current, terms: "" }))
-									}}
-									error={errors.terms}
-								/>
-								{/* Terms End */}
+								{asksForTerms && (
+									<>
+										{/* Terms Start */}
+										<TermsConsent
+											id="order-terms"
+											checked={termsAccepted}
+											onCheckedChange={(checked) => {
+												setTermsAccepted(checked)
+												setErrors((current) => ({ ...current, terms: "" }))
+											}}
+											error={errors.terms}
+										/>
+										{/* Terms End */}
+									</>
+								)}
 
 								{auth ? (
 									<div className="space-y-2">
@@ -784,6 +794,7 @@ export default function KitchenMenuPage({ id }: { id: string }) {
 											Sign in to place your order. We'll bring you straight
 											back to it.
 										</p>
+										<LegalLinks notice="By continuing, you agree to our" />
 									</div>
 								)}
 							</form>

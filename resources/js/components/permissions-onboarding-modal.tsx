@@ -16,6 +16,8 @@ import {
 	markPermissionsStepResolved,
 	usePwaInstallStepResolved,
 } from "@/hooks/use-onboarding-sequence"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { usePwaInstall } from "@/hooks/use-pwa-install"
 import { usePushNotifications } from "@/hooks/use-push-notifications"
 import OnboardingController from "@/actions/App/Http/Controllers/OnboardingController"
 import Axios from "@/lib/axios"
@@ -28,6 +30,8 @@ export default function PermissionsOnboardingModal() {
 	const queryClient = useQueryClient()
 	const { isSupported, permission, subscribe } = usePushNotifications()
 	const pwaInstallStepResolved = usePwaInstallStepResolved()
+	const isMobile = useIsMobile()
+	const { isInstalled } = usePwaInstall()
 
 	const [open, setOpen] = useState(false)
 	const [processing, setProcessing] = useState(false)
@@ -60,6 +64,15 @@ export default function PermissionsOnboardingModal() {
 			return
 		}
 
+		// Desktop web and the installed app only. On a phone's browser it's
+		// skipped without being marked done, so it still asks once they open
+		// the installed app.
+		if (isMobile && !isInstalled) {
+			setOpen(false)
+			markPermissionsStepResolved()
+			return
+		}
+
 		if (!isSupported) {
 			markComplete()
 			setOpen(false)
@@ -76,7 +89,15 @@ export default function PermissionsOnboardingModal() {
 
 		hasPromptedForNotificationsThisVisit = true
 		setOpen(true)
-	}, [auth, onboardedAt, isSupported, permission, pwaInstallStepResolved])
+	}, [
+		auth,
+		onboardedAt,
+		isSupported,
+		permission,
+		pwaInstallStepResolved,
+		isMobile,
+		isInstalled,
+	])
 
 	async function handleEnable() {
 		setProcessing(true)

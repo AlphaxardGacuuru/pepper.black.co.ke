@@ -17,6 +17,7 @@ import type {
 	MenuCategory,
 	MenuItem,
 	MenuItemPayload,
+	PhotoSuggestionResults,
 	SuggestedPhoto,
 } from "@/queries/menu-items"
 
@@ -83,6 +84,8 @@ export default function MenuItemForm({
 	const [imageUploadId, setImageUploadId] = useState<number | null>(null)
 	// The photo picked from the AI's suggestions, used when the item's saved.
 	const [pickedPhoto, setPickedPhoto] = useState<SuggestedPhoto | null>(null)
+	const [photoSuggestions, setPhotoSuggestions] =
+		useState<PhotoSuggestionResults | null>(null)
 	const [uploading, setUploading] = useState(false)
 
 	const payload = (): MenuItemPayload => ({
@@ -234,6 +237,8 @@ export default function MenuItemForm({
 								)?.name,
 								description,
 							}}
+							results={photoSuggestions}
+							onResults={setPhotoSuggestions}
 							onPicked={(photo) => {
 								setPickedPhoto(photo)
 								setKeepImage(false)

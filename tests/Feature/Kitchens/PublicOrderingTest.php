@@ -283,7 +283,7 @@ class PublicOrderingTest extends TestCase
             ->assertJsonValidationErrors(['customerPhone', 'paymentMethod', 'items.0.quantity']);
     }
 
-    public function test_an_order_needs_the_terms_accepted(): void
+    public function test_an_account_that_never_agreed_to_the_terms_must_accept_them_to_order(): void
     {
         $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['terms' => null]))
             ->assertUnprocessable()
@@ -294,6 +294,26 @@ class PublicOrderingTest extends TestCase
             ->assertJsonValidationErrors(['terms']);
 
         $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_accepting_the_terms_on_an_order_records_them_on_the_account(): void
+    {
+        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order())
+            ->assertCreated();
+
+        $this->assertNotNull($this->customer->fresh()->terms_accepted_at);
+    }
+
+    public function test_a_customer_who_agreed_on_sign_up_is_not_asked_again(): void
+    {
+        $this->customer
+            ->forceFill(['terms_accepted_at' => now()->subMonth()])
+            ->save();
+
+        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order(['terms' => null]))
+            ->assertCreated();
+
+        $this->assertDatabaseCount('orders', 1);
     }
 
     public function test_sold_out_items_cannot_be_ordered(): void
@@ -349,6 +369,28 @@ class PublicOrderingTest extends TestCase
 
         $this->getJson('/api/public/orders/' . fake()->uuid())
             ->assertNotFound();
+    }
+
+    public function test_tracking_shows_who_moved_the_order_by_first_name(): void
+    {
+        $cook = User::factory()
+            ->create(['name' => 'Otieno Ochieng']);
+        $id = $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->order())
+            ->json('data.id');
+
+        Order::query()
+            ->whereKey($id)
+            ->update([
+                'status' => Order::PREPARING,
+                'picked_at' => now(),
+                'picked_by' => $cook->id,
+            ]);
+
+        $this->getJson("/api/public/orders/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.steps.pending.by', 'Wanjiru Kamau')
+            ->assertJsonPath('data.steps.preparing.by', 'Otieno')
+            ->assertJsonMissingPath('data.steps.out_for_delivery');
     }
 
     public function test_every_order_pays_the_platform_service_fee(): void

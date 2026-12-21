@@ -237,18 +237,18 @@ export default function Welcome() {
 					</p>
 					<div className="flex flex-wrap gap-3">
 						<Link
-							href={auth ? "/admin/dashboard" : "/register"}
+							href="/customer/dashboard"
 							variant="solid"
 							size="lg">
-							{auth ? "Go to your kiosk" : "Open your storefront"}
+							View kitchens
 							<ArrowRight className="size-4" />
 						</Link>
 						<Link
-							href="/customer/dashboard"
+							href={auth ? "/admin/dashboard" : "/register"}
 							variant="outline"
 							size="lg">
 							<Store className="size-4" />
-							View kitchens
+							{auth ? "Go to your kiosk" : "Open your storefront"}
 						</Link>
 						<Link
 							href="#how-it-works"

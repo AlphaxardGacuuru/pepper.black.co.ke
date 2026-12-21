@@ -98,6 +98,24 @@ class OrderTest extends TestCase
         );
     }
 
+    public function test_a_customer_who_turned_order_updates_off_is_not_emailed(): void
+    {
+        Notification::fake();
+
+        $customer = User::factory()
+            ->create(['settings' => ['orderUpdateNotification' => false]]);
+        $order = $this->orderFor($this->kitchen, [
+            'user_id' => $customer->id,
+            'customer_email' => $customer->email,
+        ]);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson("/api/orders/{$order->id}", ['status' => 'preparing'])
+            ->assertOk();
+
+        Notification::assertNothingSent();
+    }
+
     public function test_status_changes_are_broadcast_to_the_kitchen(): void
     {
         Event::fake([OrderStatusUpdatedEvent::class]);

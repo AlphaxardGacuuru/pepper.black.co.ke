@@ -51,7 +51,9 @@ class StoreOrderRequest extends FormRequest
             "items" => ["required", "array", "min:1", "max:50"],
             "items.*.menuItemId" => ["required", "uuid", "distinct"],
             "items.*.quantity" => ["required", "integer", "between:1,50"],
-            "terms" => ["accepted"],
+            // Agreed once, on sign up. Accounts made for staff never had the
+            // chance, so they're asked on their first order instead.
+            "terms" => [Rule::excludeIf(fn () => $this->user()?->terms_accepted_at !== null), "accepted"],
         ];
     }
 

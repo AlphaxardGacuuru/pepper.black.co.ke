@@ -1,12 +1,12 @@
-import { Check, Phone, XCircle } from "lucide-react"
+import { Check, Phone, UserRound, XCircle } from "lucide-react"
 import { kes } from "@/components/kitchens/amounts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link } from "@/components/ui/link"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Head } from "@/lib/spa"
 import { cn } from "@/lib/utils"
-import { PAYMENT_METHOD_LABELS, type OrderStatus } from "@/queries/orders"
-import { usePublicOrder } from "@/queries/public"
+import { PAYMENT_METHOD_LABELS, orderTime, type OrderStatus } from "@/queries/orders"
+import { usePublicOrder, type PublicOrder } from "@/queries/public"
 
 const STEPS: { status: OrderStatus; label: string; detail: string }[] = [
 	{
@@ -35,6 +35,24 @@ const PICKUP_STEPS = STEPS.map((step) =>
 			? { ...step, label: "Collected" }
 			: step
 )
+
+/** "Wanjiru · 12:30 pm" under a status that's been reached. */
+function StepBy({
+	step,
+}: {
+	step: NonNullable<PublicOrder["steps"]>[OrderStatus]
+}) {
+	if (!step) {
+		return null
+	}
+
+	return (
+		<p className="flex items-center gap-1 text-xs text-muted-foreground">
+			<UserRound className="size-3" />
+			{step.by ?? "Not recorded"} · {orderTime(step.at)}
+		</p>
+	)
+}
 
 /** Where the customer follows their order. Refreshes until it's delivered. */
 export default function OrderTrackingPage({ id }: { id: string }) {
@@ -91,6 +109,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 										{order.kitchen.name} couldn't take this order. Call them if
 										you have questions.
 									</p>
+									<StepBy step={order.steps?.cancelled} />
 								</div>
 							</div>
 						) : (
@@ -131,6 +150,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 														{step.detail}
 													</p>
 												)}
+												<StepBy step={order.steps?.[step.status]} />
 											</div>
 										</li>
 									)

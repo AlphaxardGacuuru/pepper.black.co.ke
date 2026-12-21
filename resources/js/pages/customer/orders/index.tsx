@@ -63,8 +63,8 @@ export default function CustomerOrdersIndexPage() {
 				ariaLabel="Orders view"
 			/>
 
-			<Card>
-				<CardContent className="space-y-4">
+			<Card className="py-2">
+				<CardContent className="space-y-2 px-2">
 					{isLoading ? (
 						<div className="space-y-2">
 							{Array.from({ length: 5 }).map((_, index) => (
@@ -92,7 +92,7 @@ export default function CustomerOrdersIndexPage() {
 					)}
 
 					{lastPage > 1 && (
-						<div className="flex items-center justify-between gap-2">
+						<div className="flex items-center justify-between gap-2 px-2 pb-1">
 							<Button
 								variant="outline"
 								size="sm"

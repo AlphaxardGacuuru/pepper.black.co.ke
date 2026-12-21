@@ -82,6 +82,11 @@ export type PublicOrder = {
 	serviceFee: number
 	total: number
 	items: OrderItem[]
+	/**
+	 * When each status was reached and who moved it there (staff by first
+	 * name). Missing from copies saved before it existed.
+	 */
+	steps?: Partial<Record<OrderStatus, { at: string; by: string | null }>>
 	kitchen: { id: string; name: string; phone: string }
 	createdAt: string
 	updatedAt: string

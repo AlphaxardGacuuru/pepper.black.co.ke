@@ -3,7 +3,11 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import toast from "@/lib/toast"
 import { errorMessage } from "@/queries/kitchens"
-import { useSuggestPhotos, type SuggestedPhoto } from "@/queries/menu-items"
+import {
+	useSuggestPhotos,
+	type PhotoSuggestionResults,
+	type SuggestedPhoto,
+} from "@/queries/menu-items"
 
 type Props = {
 	dish: {
@@ -12,6 +16,12 @@ type Props = {
 		subcategory?: string | null
 		description?: string | null
 	}
+	/**
+	 * The photos found so far. Held by the form, so removing a picked photo
+	 * shows them again without searching a second time.
+	 */
+	results: PhotoSuggestionResults | null
+	onResults: (results: PhotoSuggestionResults) => void
 	/** Called with the photo the owner tapped; it's used when they save. */
 	onPicked: (photo: SuggestedPhoto) => void
 }
@@ -21,22 +31,22 @@ type Props = {
  * the owner taps the photo they want. Uploading their own stays the other
  * way to add one.
  */
-export default function PhotoSuggestions({ dish, onPicked }: Props) {
+export default function PhotoSuggestions({
+	dish,
+	results,
+	onResults,
+	onPicked,
+}: Props) {
 	const suggestPhotos = useSuggestPhotos()
-	const results = suggestPhotos.data
 
 	const find = () =>
 		suggestPhotos.mutate(dish, {
+			onSuccess: onResults,
 			onError: (error) =>
 				toast.error("Couldn't find photos", {
 					description: errorMessage(error, "Upload your own instead."),
 				}),
 		})
-
-	const pick = (photo: SuggestedPhoto) => {
-		onPicked(photo)
-		suggestPhotos.reset()
-	}
 
 	return (
 		<div className="space-y-3">
@@ -66,7 +76,7 @@ export default function PhotoSuggestions({ dish, onPicked }: Props) {
 									<button
 										key={photo.id}
 										type="button"
-										onClick={() => pick(photo)}
+										onClick={() => onPicked(photo)}
 										title={`Photo by ${photo.photographer} on Unsplash`}
 										className="group relative aspect-square overflow-hidden rounded-lg border focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
 										<img

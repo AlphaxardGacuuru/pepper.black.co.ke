@@ -140,6 +140,15 @@ const ADMIN_EMAIL =
 	"al@pepper.black.co.ke"
 
 /** Role "Super Admin" (global or per kitchen) or the admin email. */
+/** Owns a kitchen or works in one, so the admin portal is theirs too. */
+export function managesAKitchen(
+	auth: Record<string, unknown> | null | undefined
+): boolean {
+	return [auth?.kitchenIds, auth?.assignedKitchenIds].some(
+		(ids) => Array.isArray(ids) && ids.length > 0
+	)
+}
+
 export function isSuperAdmin(
 	auth: (SuperAdminAuthShape & SuperAdminEmailShape) | null | undefined
 ): boolean {

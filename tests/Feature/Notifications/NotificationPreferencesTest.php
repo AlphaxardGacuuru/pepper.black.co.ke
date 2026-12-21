@@ -27,8 +27,10 @@ class NotificationPreferencesTest extends TestCase
         $this->patchJson('/settings/notifications', [
             'newOrderNotification' => false,
             'referralSignupNotification' => '0',
+            'orderUpdateNotification' => false,
         ])
             ->assertOk()
+            ->assertJsonPath('data.orderUpdateNotification', false)
             ->assertJsonPath('data.newOrderNotification', false)
             ->assertJsonPath('data.referralSignupNotification', false)
             ->assertJsonMissingPath('data.superInvoicesGeneratedNotification');

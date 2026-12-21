@@ -5,6 +5,7 @@ import Axios from "@/lib/axios"
 export type NotificationPreferenceKey =
 	| "newOrderNotification"
 	| "referralSignupNotification"
+	| "orderUpdateNotification"
 
 export type NotificationPreferences = Partial<
 	Record<NotificationPreferenceKey, boolean>

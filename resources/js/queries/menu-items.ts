@@ -249,6 +249,12 @@ export type SuggestedPhoto = {
 	photographer: string
 }
 
+/** The AI's searches for a dish and the photos they found. */
+export type PhotoSuggestionResults = {
+	queries: string[]
+	photos: SuggestedPhoto[]
+}
+
 /** The AI's searches for the dish and the photos they found. */
 export function useSuggestPhotos() {
 	return useMutation({
@@ -258,7 +264,7 @@ export function useSuggestPhotos() {
 			subcategory?: string | null
 			description?: string | null
 		}) =>
-			Axios.post<{ data: { queries: string[]; photos: SuggestedPhoto[] } }>(
+			Axios.post<{ data: PhotoSuggestionResults }>(
 				"api/menu-items/photos/suggest",
 				dish
 			).then((res) => res.data.data),

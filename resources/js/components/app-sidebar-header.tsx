@@ -19,7 +19,7 @@ import { useSidebar } from "@/components/ui/sidebar"
 import { useApp } from "@/contexts/AppContext"
 import { useCurrentUrl } from "@/hooks/use-current-url"
 import { useInitials } from "@/hooks/use-initials"
-import { isSuperAdmin } from "@/middleware/auth"
+import { isSuperAdmin, managesAKitchen } from "@/middleware/auth"
 import {
 	detectPortal,
 	getAvailablePortals,
@@ -39,9 +39,6 @@ const portalIcons: Record<PortalKind, LucideIcon> = {
 	admin: Store,
 	customer: ShoppingBag,
 }
-
-const isNonEmptyList = (value: unknown): boolean =>
-	Array.isArray(value) && value.length > 0
 
 export function AppSidebarHeader({
 	breadcrumbs = [],
@@ -69,8 +66,7 @@ export function AppSidebarHeader({
 		Boolean(props.auth) &&
 		(!isCustomerPortal ||
 			isSuperAdmin(props.auth) ||
-			isNonEmptyList(props.auth?.kitchenIds) ||
-			isNonEmptyList(props.auth?.assignedKitchenIds))
+			managesAKitchen(props.auth))
 
 	// Only the admin portal's kitchen picker needs them; guests on the
 	// customer pages have no kitchens to list.

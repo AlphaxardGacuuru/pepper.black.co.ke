@@ -4,7 +4,10 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { useApp } from "@/contexts/AppContext"
 import toast from "@/lib/toast"
-import { isSuperAdmin as isSuperAdminUser } from "@/middleware/auth"
+import {
+	isSuperAdmin as isSuperAdminUser,
+	managesAKitchen,
+} from "@/middleware/auth"
 import {
 	type NotificationPreferenceKey,
 	isPreferenceEnabled,
@@ -20,14 +23,30 @@ type Category = {
 type Group = {
 	title: string
 	description: string
+	/** Kitchen owners and staff see the admin groups; everyone else the customer ones. */
+	portal: "admin" | "customer"
 	superAdminOnly?: boolean
 	categories: Category[]
 }
 
 const GROUPS: Group[] = [
 	{
+		title: "Your orders",
+		description: "Food you order from kitchens.",
+		portal: "customer",
+		categories: [
+			{
+				key: "orderUpdateNotification",
+				label: "Order updates",
+				description:
+					"Email me when my order is being prepared, on its way or delivered.",
+			},
+		],
+	},
+	{
 		title: "Orders",
 		description: "Orders placed on your kitchens.",
+		portal: "admin",
 		categories: [
 			{
 				key: "newOrderNotification",
@@ -40,6 +59,7 @@ const GROUPS: Group[] = [
 	{
 		title: "Referrals",
 		description: "People who join through your referral link.",
+		portal: "admin",
 		categories: [
 			{
 				key: "referralSignupNotification",
@@ -59,7 +79,12 @@ export default function EmailNotificationSettings() {
 	const isSuperAdmin = isSuperAdminUser(auth)
 	const settings = auth?.settings
 
-	const groups = GROUPS.filter((group) => !group.superAdminOnly || isSuperAdmin)
+	const portal = managesAKitchen(auth) ? "admin" : "customer"
+
+	const groups = GROUPS.filter(
+		(group) =>
+			group.portal === portal && (!group.superAdminOnly || isSuperAdmin)
+	)
 
 	function handleCheckedChange(
 		key: NotificationPreferenceKey,

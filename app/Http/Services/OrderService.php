@@ -174,7 +174,8 @@ class OrderService extends Service
             $order->delivery_fee = $order->fulfilment === Order::DELIVERY ? (float) $kitchen->delivery_fee : 0;
             $order->service_fee = Order::serviceFeeFor($order->subtotal);
             $order->total = round($order->subtotal + $order->delivery_fee + $order->service_fee, 2);
-            // The order form only submits once the customer has ticked the terms box.
+            // Placed under the terms the customer agreed to on sign up (or
+            // just now, on an account that never had).
             $order->terms_accepted_at = now();
             $order->save();
 
@@ -187,6 +188,13 @@ class OrderService extends Service
             if (! $customer->phone) {
                 $customer
                     ->forceFill(["phone" => $order->customer_phone])
+                    ->save();
+            }
+
+            // Accepted on this order, so never asked again.
+            if (! $customer->terms_accepted_at) {
+                $customer
+                    ->forceFill(["terms_accepted_at" => now()])
                     ->save();
             }
 

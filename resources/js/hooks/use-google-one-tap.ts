@@ -33,6 +33,9 @@ declare global {
 /** The OAuth client Socialite uses (GOOGLE_CLIENT_ID); without it there's no One Tap. */
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 
+/** Switched off for now; set to true to offer One Tap on the order page again. */
+const ONE_TAP_ENABLED = false
+
 let loading: Promise<GoogleId | null> | null = null
 
 /** Whoever is waiting on One Tap right now; Google takes one callback for the page. */
@@ -105,7 +108,7 @@ export function useGoogleOneTap(enabled: boolean) {
 	)
 
 	useEffect(() => {
-		if (!enabled) {
+		if (!ONE_TAP_ENABLED || !enabled) {
 			return
 		}
 

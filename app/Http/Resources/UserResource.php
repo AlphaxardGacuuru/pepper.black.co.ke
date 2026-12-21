@@ -68,6 +68,7 @@ class UserResource extends JsonResource
                 ->unique()
                 ->values(),
             "twoFactorEnabled" => $this->hasTwoFactorEnabled(),
+            "termsAcceptedAt" => $this->terms_accepted_at?->toDateTimeString(),
             "createdAt" => $this->created_at,
         ];
     }

@@ -21,8 +21,7 @@ self.skipWaiting()
 // precache no longer holds, so they're dropped on activation.
 self.addEventListener("activate", (event) => {
 	event.waitUntil(
-		caches
-			.delete("navigation")
+		Promise.all([caches.delete("navigation"), caches.delete("api-stale")])
 			.then(() => self.clients.claim())
 	)
 })
@@ -76,9 +75,11 @@ registerRoute(
 	new NetworkFirst({ cacheName: "api-notifications" })
 )
 
-// Dashboard & kitchen read API routes: stale-while-revalidate for snappy loads.
-// Orders are left out: the kitchen needs the live queue, not a cached one.
-const STALE_WHILE_REVALIDATE_APIS = [
+// Dashboard & kitchen read API routes. The page already shows React Query's
+// saved copy while it refetches, so the refetch must reach the network:
+// stale-while-revalidate here would hand it back the same old response. The
+// cached one is only a fallback for when the phone is offline.
+const OFFLINE_FALLBACK_APIS = [
 	"/api/dashboard",
 	"/api/kitchens",
 	"/api/menu-items",
@@ -88,15 +89,13 @@ const STALE_WHILE_REVALIDATE_APIS = [
 registerRoute(
 	({ url }) =>
 		url.origin === self.location.origin &&
-		STALE_WHILE_REVALIDATE_APIS.some((prefix) =>
-			url.pathname.startsWith(prefix)
-		),
-	new StaleWhileRevalidate({
-		cacheName: "api-stale",
+		OFFLINE_FALLBACK_APIS.some((prefix) => url.pathname.startsWith(prefix)),
+	new NetworkFirst({
+		cacheName: "api-offline",
 		plugins: [
 			new ExpirationPlugin({
 				maxEntries: 60,
-				maxAgeSeconds: 5 * 60, // 5 minutes max staleness
+				maxAgeSeconds: 24 * 60 * 60,
 			}),
 		],
 	})

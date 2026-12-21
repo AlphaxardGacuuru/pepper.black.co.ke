@@ -2,7 +2,9 @@
 
 namespace App\Notifications;
 
+use App\Enums\EmailNotificationCategory;
 use App\Models\Order;
+use App\Notifications\Concerns\HasEmailPreferenceAndWebPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,7 +16,7 @@ use Illuminate\Notifications\Notification;
  */
 class OrderStatusNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use HasEmailPreferenceAndWebPush, Queueable;
 
     public function __construct(public Order $order) {}
 
@@ -54,10 +56,15 @@ class OrderStatusNotification extends Notification implements ShouldQueue
                 ->ucfirst(),
         };
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject("Order " . $this->order->reference() . ": " . $status)
             ->greeting("Hi " . $this->order->customer_name . ",")
             ->line($this->statusLine())
             ->action("Follow your order", $this->order->trackingUrl());
+
+        // Guests have no settings to turn these off in, so no unsubscribe link.
+        return $this->order->user
+            ? $this->withUnsubscribe($message, $this->order->user, EmailNotificationCategory::ORDER_UPDATES)
+            : $message;
     }
 }
