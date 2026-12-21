@@ -3,7 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\User;
-use App\Notifications\Concerns\HasEmailPreferenceAndWebPush;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -16,7 +16,7 @@ use NotificationChannels\WebPush\WebPushMessage;
  */
 class AdminNewUserSignupNotification extends Notification implements ShouldQueue
 {
-    use HasEmailPreferenceAndWebPush, Queueable;
+    use Queueable, RespectsNotificationPreferences;
 
     public function __construct(protected User $newUser) {}
 

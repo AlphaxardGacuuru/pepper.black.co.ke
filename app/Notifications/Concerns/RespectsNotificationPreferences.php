@@ -2,37 +2,47 @@
 
 namespace App\Notifications\Concerns;
 
-use App\Enums\EmailNotificationCategory;
+use App\Enums\NotificationCategory;
+use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 
 /**
- * Shared plumbing for PROPERTY's notifications: optional email categories
- * that only ever drop the mail channel, and a consistent web push payload.
+ * Shared plumbing for the notifications: sending a category only on the
+ * channels the user picked for it in Settings > Notifications, and a
+ * consistent web push payload.
  */
-trait HasEmailPreferenceAndWebPush
+trait RespectsNotificationPreferences
 {
     /**
-     * In-app and push always; mail unless the user turned this category off.
+     * The channels the user picked for this category. Anyone without
+     * preferences (an email address on its own) gets the email.
      *
      * @return array<int, string>
      */
-    protected function channelsFor(object $notifiable, EmailNotificationCategory $category): array
+    protected function channelsFor(object $notifiable, NotificationCategory $category): array
     {
-        $channels = ['database', WebPushChannel::class];
-
-        if (! method_exists($notifiable, 'wantsEmail') || $notifiable->wantsEmail($category)) {
-            array_unshift($channels, 'mail');
+        if (! $notifiable instanceof User) {
+            return ['mail'];
         }
 
-        return $channels;
+        $drivers = [
+            'in_app' => 'database',
+            'push' => WebPushChannel::class,
+            'email' => 'mail',
+        ];
+
+        return collect($drivers)
+            ->filter(fn (string $driver, string $channel) => $notifiable->wantsNotification($category, $channel))
+            ->values()
+            ->all();
     }
 
     /**
      * Add the one-click unsubscribe footer for the given category.
      */
-    protected function withUnsubscribe(MailMessage $message, object $notifiable, EmailNotificationCategory $category): MailMessage
+    protected function withUnsubscribe(MailMessage $message, object $notifiable, NotificationCategory $category): MailMessage
     {
         if (! method_exists($notifiable, 'unsubscribeUrlFor')) {
             return $message;

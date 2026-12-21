@@ -2,9 +2,9 @@
 
 namespace App\Notifications;
 
-use App\Enums\EmailNotificationCategory;
+use App\Enums\NotificationCategory;
 use App\Models\Order;
-use App\Notifications\Concerns\HasEmailPreferenceAndWebPush;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,7 +17,7 @@ use NotificationChannels\WebPush\WebPushMessage;
  */
 class NewOrderNotification extends Notification implements ShouldQueue
 {
-    use HasEmailPreferenceAndWebPush, Queueable;
+    use Queueable, RespectsNotificationPreferences;
 
     public function __construct(public Order $order) {}
 
@@ -26,7 +26,7 @@ class NewOrderNotification extends Notification implements ShouldQueue
      */
     public function via($notifiable): array
     {
-        return $this->channelsFor($notifiable, EmailNotificationCategory::NEW_ORDER);
+        return $this->channelsFor($notifiable, NotificationCategory::NEW_ORDER);
     }
 
     protected function title(): string
@@ -51,7 +51,7 @@ class NewOrderNotification extends Notification implements ShouldQueue
             ->line($this->bodyLine())
             ->action("Open orders", url("/admin/orders"));
 
-        return $this->withUnsubscribe($message, $notifiable, EmailNotificationCategory::NEW_ORDER);
+        return $this->withUnsubscribe($message, $notifiable, NotificationCategory::NEW_ORDER);
     }
 
     /**

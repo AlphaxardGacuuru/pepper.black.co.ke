@@ -2,21 +2,23 @@
 
 namespace App\Notifications;
 
-use App\Enums\EmailNotificationCategory;
+use App\Enums\NotificationCategory;
 use App\Models\Order;
-use App\Notifications\Concerns\HasEmailPreferenceAndWebPush;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * Tells the customer their order moved along: being prepared, on the way,
- * delivered or cancelled.
+ * delivered or cancelled. A signed-in customer gets it on the channels they
+ * chose (in the app and by push to start with); a guest by email.
  */
 class OrderStatusNotification extends Notification implements ShouldQueue
 {
-    use HasEmailPreferenceAndWebPush, Queueable;
+    use Queueable, RespectsNotificationPreferences;
 
     public function __construct(public Order $order) {}
 
@@ -25,7 +27,33 @@ class OrderStatusNotification extends Notification implements ShouldQueue
      */
     public function via($notifiable): array
     {
-        return ["mail"];
+        return $this->channelsFor($notifiable, NotificationCategory::ORDER_UPDATES);
+    }
+
+    /**
+     * "Preparing", or for pickup orders their own names for the last steps.
+     */
+    protected function statusName(): string
+    {
+        return match (true) {
+            $this->order->isPickup() && $this->order->status === Order::OUT_FOR_DELIVERY => "Ready to collect",
+            $this->order->isPickup() && $this->order->status === Order::DELIVERED => "Collected",
+            $this->order->status === Order::OUT_FOR_DELIVERY => "On the way",
+            default => str($this->order->status)
+                ->replace("_", " ")
+                ->ucfirst()
+                ->toString(),
+        };
+    }
+
+    protected function title(): string
+    {
+        return "Order " . $this->order->reference() . ": " . $this->statusName();
+    }
+
+    protected function trackingPath(): string
+    {
+        return "/customer/orders/" . $this->order->id;
     }
 
     protected function statusLine(): string
@@ -47,24 +75,30 @@ class OrderStatusNotification extends Notification implements ShouldQueue
 
     public function toMail($notifiable): MailMessage
     {
-        // Pickup orders move through the same statuses under their own names.
-        $status = match (true) {
-            $this->order->isPickup() && $this->order->status === Order::OUT_FOR_DELIVERY => "Ready to collect",
-            $this->order->isPickup() && $this->order->status === Order::DELIVERED => "Collected",
-            default => str($this->order->status)
-                ->replace("_", " ")
-                ->ucfirst(),
-        };
-
         $message = (new MailMessage)
-            ->subject("Order " . $this->order->reference() . ": " . $status)
+            ->subject($this->title())
             ->greeting("Hi " . $this->order->customer_name . ",")
             ->line($this->statusLine())
             ->action("Follow your order", $this->order->trackingUrl());
 
         // Guests have no settings to turn these off in, so no unsubscribe link.
-        return $this->order->user
-            ? $this->withUnsubscribe($message, $this->order->user, EmailNotificationCategory::ORDER_UPDATES)
-            : $message;
+        return $this->withUnsubscribe($message, $notifiable, NotificationCategory::ORDER_UPDATES);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function toArray($notifiable): array
+    {
+        return [
+            "url" => $this->trackingPath(),
+            "from" => $this->order->kitchen->name,
+            "message" => $this->statusLine(),
+        ];
+    }
+
+    public function toWebPush($notifiable, $notification): WebPushMessage
+    {
+        return $this->pushMessage($this->title(), $this->statusLine(), $this->trackingPath());
     }
 }

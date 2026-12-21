@@ -8,6 +8,7 @@ use App\Models\Kitchen;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
 {
@@ -58,6 +59,7 @@ class StaffController extends Controller
             "phone" => "exclude_with:userId|required|digits:10|unique:users,phone",
             "gender" => "exclude_with:userId|required|string",
             "kitchenId" => "required|string",
+            ...$this->roleRules(),
         ]);
 
         [$saved, $message, $staff, $code] = $this->service->store($request);
@@ -91,6 +93,7 @@ class StaffController extends Controller
             "phone" => "nullable|digits:10|unique:users,phone," . $id,
             "gender" => "nullable|string",
             "kitchenId" => "nullable|string",
+            ...$this->roleRules(),
         ]);
 
         [$saved, $message, $staff] = $this->service->update($request, $id);
@@ -100,6 +103,24 @@ class StaffController extends Controller
             "message" => $message,
             "data" => $staff,
         ], 200);
+    }
+
+    /**
+     * Kitchen roles by uuid. Super Admin is the platform owner's, never a
+     * kitchen's to hand out.
+     *
+     * @return array<string, mixed>
+     */
+    private function roleRules(): array
+    {
+        return [
+            "userRoles" => "nullable|array",
+            "userRoles.*" => [
+                "string",
+                Rule::exists("roles", "uuid")
+                    ->whereNot("name", "Super Admin"),
+            ],
+        ];
     }
 
     /**

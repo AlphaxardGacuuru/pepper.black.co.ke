@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Notifications;
 
-use App\Enums\EmailNotificationCategory;
+use App\Enums\NotificationCategory;
 use App\Models\Order;
 use App\Models\User;
 use App\Notifications\JobFailedNotification;
@@ -11,23 +11,30 @@ use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Notification;
 use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 use Tests\TestCase;
 
+/**
+ * Each category goes out only on the channels its user picked: in the app
+ * and by push until they change it, by email only once they turn it on.
+ */
 class EmailPreferenceChannelsTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * Every optional category switched off.
+     * Every category on every channel.
      */
-    private function optedOutUser(): User
+    private function allOnUser(): User
     {
         return User::factory()
             ->create([
-                'settings' => array_fill_keys(EmailNotificationCategory::settingsKeys(), false) + ['onboardingStep' => 3],
+                'notification_preferences' => collect(NotificationCategory::cases())
+                    ->mapWithKeys(fn (NotificationCategory $category) => [
+                        $category->value => array_fill_keys(NotificationCategory::CHANNELS, true),
+                    ])
+                    ->all(),
             ]);
     }
 
@@ -37,27 +44,36 @@ class EmailPreferenceChannelsTest extends TestCase
             ->create());
     }
 
-    public function test_new_users_get_every_optional_email(): void
+    public function test_new_users_get_in_app_and_push_but_no_email(): void
     {
         $user = User::factory()
             ->create();
 
-        collect(EmailNotificationCategory::cases())
-            ->each(fn (EmailNotificationCategory $category) => $this->assertTrue($user->wantsEmail($category), $category->value));
+        collect(NotificationCategory::cases())
+            ->each(fn (NotificationCategory $category) => $this->assertFalse($user->wantsNotification($category, 'email'), $category->value));
 
-        $this->assertSame(['mail', 'database', WebPushChannel::class], $this->newOrder()->via($user));
+        $this->assertSame(['database', WebPushChannel::class], $this->newOrder()->via($user));
     }
 
-    public function test_opting_out_removes_only_the_mail_channel(): void
+    public function test_turning_email_on_adds_the_mail_channel(): void
     {
-        $this->assertSame(['database', WebPushChannel::class], $this->newOrder()->via($this->optedOutUser()));
+        $this->assertSame(['database', WebPushChannel::class, 'mail'], $this->newOrder()->via($this->allOnUser()));
     }
 
-    public function test_real_send_to_an_opted_out_user_stores_the_in_app_notification_and_sends_no_mail(): void
+    public function test_each_channel_turns_off_on_its_own(): void
+    {
+        $user = User::factory()
+            ->create(['notification_preferences' => ['new-order' => ['push' => false]]]);
+
+        $this->assertSame(['database'], $this->newOrder()->via($user));
+    }
+
+    public function test_real_send_stores_the_in_app_notification_and_emails_only_when_asked(): void
     {
         Event::fake([MessageSent::class]);
 
-        $user = $this->optedOutUser();
+        $user = User::factory()
+            ->create();
         $user->notify($this->newOrder());
 
         $this->assertDatabaseHas('notifications', [
@@ -66,29 +82,17 @@ class EmailPreferenceChannelsTest extends TestCase
         ]);
         Event::assertNotDispatched(MessageSent::class);
 
-        User::factory()
-            ->create()
+        $this
+            ->allOnUser()
             ->notify($this->newOrder());
 
         Event::assertDispatched(MessageSent::class);
     }
 
-    public function test_opted_out_user_still_gets_the_in_app_notification(): void
-    {
-        Notification::fake();
-
-        $user = $this->optedOutUser();
-        $user->notify($this->newOrder());
-
-        Notification::assertSentTo($user, NewOrderNotification::class, fn ($notification, array $channels) => ! in_array('mail', $channels, true)
-            && in_array('database', $channels, true)
-            && in_array(WebPushChannel::class, $channels, true));
-    }
-
     public function test_transactional_notifications_ignore_preferences(): void
     {
         $channels = (new JobFailedNotification('SomeJob', new Exception('boom')))
-            ->via($this->optedOutUser());
+            ->via(User::factory()->create());
 
         $this->assertContains('mail', $channels);
         $this->assertContains(WebPushChannel::class, $channels);
@@ -96,8 +100,7 @@ class EmailPreferenceChannelsTest extends TestCase
 
     public function test_optional_email_carries_a_signed_unsubscribe_link(): void
     {
-        $user = User::factory()
-            ->create();
+        $user = $this->allOnUser();
 
         $html = (string) $this
             ->newOrder()

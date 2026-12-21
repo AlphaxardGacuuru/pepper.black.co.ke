@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\EmailNotificationCategory;
+use App\Enums\NotificationCategory;
 use Carbon\Carbon;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -57,6 +57,7 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
      */
     protected $casts = [
         'settings' => 'object',
+        'notification_preferences' => 'array',
         'email_verified_at' => 'datetime',
         'terms_accepted_at' => 'datetime',
         'updated_at' => 'datetime:d M Y',
@@ -183,61 +184,83 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
     }
 
     /*
-     * Email notification preferences
+     * Notification preferences
      */
 
     /**
-     * Whether the user still wants emails of the given optional category.
-     * A missing key means yes: everything is on until turned off.
+     * Owns a kitchen or works in one, so the kitchen (admin) notifications
+     * are theirs; everyone else gets the customer ones.
      */
-    public function wantsEmail(EmailNotificationCategory $category): bool
+    public function managesAKitchen(): bool
     {
-        return (bool) ($this->settings?->{$category->settingsKey()} ?? true);
+        return $this->kitchens()->exists() || $this->userKitchens()->exists();
     }
 
     /**
-     * The effective on/off value of every category this user can change,
-     * keyed by settings key (super admin summaries only for the super admin).
+     * The categories on this user's settings page: their portal's only.
      *
-     * @return array<string, bool>
+     * @return array<int, NotificationCategory>
      */
-    public function emailPreferences(): array
+    public function notificationCategories(): array
     {
-        $isSuperAdmin = $this->isSuperAdmin();
+        $portal = $this->managesAKitchen() ? 'admin' : 'customer';
 
-        return collect(EmailNotificationCategory::cases())
-            ->reject(fn (EmailNotificationCategory $category) => $category->isSuperAdminOnly() && ! $isSuperAdmin)
-            ->mapWithKeys(fn (EmailNotificationCategory $category) => [
-                $category->settingsKey() => $this->wantsEmail($category),
-            ])
+        return collect(NotificationCategory::cases())
+            ->filter(fn (NotificationCategory $category) => $category->portal() === $portal)
+            ->values()
             ->all();
     }
 
     /**
-     * Merge the given preference keys into users.settings, leaving every
-     * other key (onboarding progress and so on) untouched.
+     * Whether each category arrives in the app, by push and by email,
+     * keyed by category value then channel. Unsaved choices use the
+     * category's defaults.
      *
-     * @param  array<string, bool>  $preferences
+     * @return array<string, array<string, bool>>
      */
-    public function updateEmailPreferences(array $preferences): void
+    public function notificationPreferences(): array
     {
-        $this->settings = array_merge((array) ($this->settings ?? []), $preferences);
+        $saved = $this->notification_preferences ?? [];
+
+        return collect(NotificationCategory::cases())
+            ->mapWithKeys(fn (NotificationCategory $category) => [
+                $category->value => collect($category->defaults())
+                    ->map(fn (bool $default, string $channel) => (bool) ($saved[$category->value][$channel] ?? $default))
+                    ->all(),
+            ])
+            ->all();
+    }
+
+    public function wantsNotification(NotificationCategory $category, string $channel): bool
+    {
+        return $this->notificationPreferences()[$category->value][$channel] ?? false;
+    }
+
+    /**
+     * Save the given channels, keyed by category value then channel, leaving
+     * every other choice as it was.
+     *
+     * @param  array<string, array<string, bool>>  $preferences
+     */
+    public function updateNotificationPreferences(array $preferences): void
+    {
+        $this->notification_preferences = array_replace_recursive($this->notification_preferences ?? [], $preferences);
         $this->save();
     }
 
     /**
-     * Turn a single category off, from a signed unsubscribe link.
+     * Turn a category's emails off, from a signed unsubscribe link.
      */
-    public function unsubscribeFrom(EmailNotificationCategory $category): void
+    public function unsubscribeFrom(NotificationCategory $category): void
     {
-        $this->updateEmailPreferences([$category->settingsKey() => false]);
+        $this->updateNotificationPreferences([$category->value => ['email' => false]]);
     }
 
     /**
-     * A signed, no-login-required link that turns the given category off,
-     * embedded in every email of that category.
+     * A signed, no-login-required link that turns the given category's
+     * emails off, embedded in every email of that category.
      */
-    public function unsubscribeUrlFor(EmailNotificationCategory $category): string
+    public function unsubscribeUrlFor(NotificationCategory $category): string
     {
         return URL::signedRoute('unsubscribe.show', [
             'user' => $this->getKey(),

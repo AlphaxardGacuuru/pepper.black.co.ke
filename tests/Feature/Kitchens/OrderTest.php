@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
 use Tests\TestCase;
 
 /**
@@ -98,12 +99,12 @@ class OrderTest extends TestCase
         );
     }
 
-    public function test_a_customer_who_turned_order_updates_off_is_not_emailed(): void
+    public function test_a_signed_in_customer_gets_order_updates_in_the_app_and_by_push(): void
     {
         Notification::fake();
 
         $customer = User::factory()
-            ->create(['settings' => ['orderUpdateNotification' => false]]);
+            ->create();
         $order = $this->orderFor($this->kitchen, [
             'user_id' => $customer->id,
             'customer_email' => $customer->email,
@@ -113,7 +114,11 @@ class OrderTest extends TestCase
             ->putJson("/api/orders/{$order->id}", ['status' => 'preparing'])
             ->assertOk();
 
-        Notification::assertNothingSent();
+        Notification::assertSentTo(
+            $customer,
+            OrderStatusNotification::class,
+            fn ($notification, array $channels) => $channels === ['database', WebPushChannel::class]
+        );
     }
 
     public function test_status_changes_are_broadcast_to_the_kitchen(): void

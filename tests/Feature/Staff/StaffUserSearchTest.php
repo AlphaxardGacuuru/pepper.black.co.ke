@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Staff;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserKitchen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,5 +76,31 @@ class StaffUserSearchTest extends TestCase
                 'userRoles' => [],
             ])
             ->assertUnprocessable();
+    }
+
+    public function test_an_owner_cannot_make_staff_a_super_admin(): void
+    {
+        $owner = $this->owner();
+        $kitchen = $this->kitchenFor($owner);
+        $wanjiru = User::factory()->create();
+        $superAdmin = Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
+        $cook = Role::create(['name' => 'Cook', 'guard_name' => 'web']);
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/staff', [
+                'userId' => $wanjiru->id,
+                'kitchenId' => $kitchen->id,
+                'userRoles' => [$superAdmin->uuid],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('userRoles.0');
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/staff', [
+                'userId' => $wanjiru->id,
+                'kitchenId' => $kitchen->id,
+                'userRoles' => [$cook->uuid],
+            ])
+            ->assertOk();
     }
 }

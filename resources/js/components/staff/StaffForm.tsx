@@ -28,6 +28,20 @@ type Option = {
 	name: string
 }
 
+/** What each kitchen role is for, shown under it in the picker. */
+const ROLE_DESCRIPTIONS: Record<string, string> = {
+	Admin: "Runs the kitchen alongside the owner.",
+	"Kitchen Manager":
+		"Looks after the kitchen's details, opening hours and staff.",
+	"Menu Manager": "Keeps the menu, prices and photos up to date.",
+	"Orders Manager": "Watches the live orders and moves them along.",
+	Cook: "Prepares the orders.",
+	Delivery: "Takes orders out to customers.",
+}
+
+/** The platform owner's role, never a kitchen's to give out. */
+const SUPER_ADMIN_ROLE = "Super Admin"
+
 type OptionsResponse = {
 	data: Option[]
 }
@@ -74,7 +88,9 @@ export default function StaffForm({
 		queryFn: () =>
 			Axios.get<OptionsResponse>("api/roles", {
 				params: { idAndName: true },
-			}).then((response) => response.data.data),
+			}).then((response) =>
+				response.data.data.filter((role) => role.name !== SUPER_ADMIN_ROLE)
+			),
 	})
 
 	useEffect(() => {
@@ -189,35 +205,46 @@ export default function StaffForm({
 				<div>
 					<p className="text-sm font-medium">Roles</p>
 					<p className="text-sm text-muted-foreground">
-						Select the roles this staff member should have.
+						Select what this person does. For now roles are labels: everyone on
+						the staff can manage the whole kitchen.
 					</p>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
 					{roles?.map((role) => (
 						<label
 							key={role.id}
-							className="flex items-center gap-2 text-sm">
+							className="flex items-start gap-2 text-sm">
 							<Checkbox
 								checked={userRoles.includes(role.id)}
 								onCheckedChange={(checked) =>
 									toggleRole(role.id, checked === true)
 								}
+								className="mt-0.5"
 							/>
-							{role.name}
+							<span className="space-y-0.5">
+								<span className="block font-medium">{role.name}</span>
+								{ROLE_DESCRIPTIONS[role.name] && (
+									<span className="block text-xs text-muted-foreground">
+										{ROLE_DESCRIPTIONS[role.name]}
+									</span>
+								)}
+							</span>
 						</label>
 					))}
 				</div>
 			</div>
 
-			<div className="flex flex-wrap justify-end gap-2">
+			{/* Cancel and save the same size, at either end. */}
+			<div className="flex justify-between gap-2">
 				<Link
 					href={cancelHref}
 					variant="outline"
-					size="sm"
 					text="Cancel"
+					className="w-36"
 				/>
 				<Button
 					type="submit"
+					className="w-36"
 					disabled={submitting}>
 					{submitting && <Spinner />}
 					{submitting ? submittingText : submitText}

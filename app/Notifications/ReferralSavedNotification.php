@@ -2,9 +2,9 @@
 
 namespace App\Notifications;
 
-use App\Enums\EmailNotificationCategory;
+use App\Enums\NotificationCategory;
 use App\Models\Referral;
-use App\Notifications\Concerns\HasEmailPreferenceAndWebPush;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,7 +17,7 @@ use NotificationChannels\WebPush\WebPushMessage;
  */
 class ReferralSavedNotification extends Notification implements ShouldQueue
 {
-    use HasEmailPreferenceAndWebPush, Queueable;
+    use Queueable, RespectsNotificationPreferences;
 
     public function __construct(public Referral $referral) {}
 
@@ -26,7 +26,7 @@ class ReferralSavedNotification extends Notification implements ShouldQueue
      */
     public function via($notifiable): array
     {
-        return $this->channelsFor($notifiable, EmailNotificationCategory::REFERRAL_SIGNUP);
+        return $this->channelsFor($notifiable, NotificationCategory::REFERRAL_SIGNUP);
     }
 
     protected function bodyLine(): string
@@ -45,7 +45,7 @@ class ReferralSavedNotification extends Notification implements ShouldQueue
             ->action('View', url('/settings/referrals'))
             ->line('Thank you for choosing Black Pepper!');
 
-        return $this->withUnsubscribe($message, $notifiable, EmailNotificationCategory::REFERRAL_SIGNUP);
+        return $this->withUnsubscribe($message, $notifiable, NotificationCategory::REFERRAL_SIGNUP);
     }
 
     /**

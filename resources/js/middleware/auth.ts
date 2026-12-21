@@ -24,14 +24,14 @@ const isTimeout = (error: unknown): boolean =>
 export const retryUnlessUnauthenticated = (
 	failureCount: number,
 	error: unknown
-): boolean =>
-	!isUnauthenticated(error) && !isTimeout(error) && failureCount < 3
+): boolean => !isUnauthenticated(error) && !isTimeout(error) && failureCount < 3
 
 export const AUTH_QUERY = queryOptions({
 	queryKey: ["auth"] as const,
 	queryFn: (): Promise<User> =>
-		Axios.get("api/auth", { timeout: AUTH_TIMEOUT_MS })
-			.then((res) => res.data.data),
+		Axios.get("api/auth", { timeout: AUTH_TIMEOUT_MS }).then(
+			(res) => res.data.data
+		),
 	retry: retryUnlessUnauthenticated,
 })
 
@@ -117,6 +117,7 @@ export async function getHomeHref(): Promise<string> {
 type SuperAdminRoleEntry = {
 	name?: unknown
 	roleNames?: unknown
+	kitchenId?: unknown
 }
 
 type SuperAdminAuthShape = {
@@ -179,7 +180,11 @@ export function isSuperAdmin(
 				return true
 			}
 
-			if (Array.isArray(typedRole.roleNames)) {
+			// Only the account's own roles count, never a role on a kitchen.
+			if (
+				typedRole.kitchenId === undefined &&
+				Array.isArray(typedRole.roleNames)
+			) {
 				return typedRole.roleNames.includes("Super Admin")
 			}
 		}

@@ -57,7 +57,7 @@
     <div class="card">
         <h1>You're unsubscribed</h1>
         <p>
-            You won't receive {{ $category->label() }} emails from
+            You won't receive {{ strtolower($category->label()) }} emails from
             {{ config('app.name', 'Black Pepper') }} anymore. You'll still
             see them in the app. You can turn these emails back on any time
             from your

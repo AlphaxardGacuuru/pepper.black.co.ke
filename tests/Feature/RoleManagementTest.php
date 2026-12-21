@@ -48,6 +48,21 @@ class RoleManagementTest extends TestCase
             ->assertJsonPath('data.0.permissions.0.name', 'view invoices');
     }
 
+    public function test_the_picker_list_gives_every_role_its_own_uuid(): void
+    {
+        $role = Role::create(['name' => 'Accountant', 'guard_name' => 'web']);
+
+        $ids = $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/roles?idAndName=true')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.permissions')
+            ->json('data.*.id');
+
+        $this->assertContains($role->uuid, $ids);
+        $this->assertNotContains(null, $ids);
+        $this->assertSame(count($ids), count(array_unique($ids)));
+    }
+
     public function test_a_role_is_shown_by_its_uuid(): void
     {
         $role = Role::create(['name' => 'Caretaker', 'guard_name' => 'web']);

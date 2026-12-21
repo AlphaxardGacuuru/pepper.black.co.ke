@@ -20,10 +20,13 @@ class RoleResource extends JsonResource
             // Roles and permissions are keyed by a `uuid` column (no `id`).
             "id" => $this->getKey(),
             "name" => $this->name,
-            "permissions" => $this->permissions->map(fn ($permission) => [
-                "id" => $permission->getKey(),
-                "name" => $permission->name,
-            ]),
+            // Left out of the id/name list for pickers.
+            "permissions" => $this->whenLoaded("permissions", fn () => $this
+                ->permissions
+                ->map(fn ($permission) => [
+                    "id" => $permission->getKey(),
+                    "name" => $permission->name,
+                ])),
             "createdAt" => $this->created_at,
         ];
     }

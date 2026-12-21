@@ -5,55 +5,77 @@ namespace Tests\Feature\Notifications;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Feature\Kitchens\CreatesKitchens;
 use Tests\TestCase;
 
+/**
+ * Settings > Notifications: in app, push and email for each category on the
+ * user's portal, saved one checkbox at a time.
+ */
 class NotificationPreferencesTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesKitchens, RefreshDatabase;
 
-    public function test_guests_cannot_update_preferences(): void
+    public function test_guests_cannot_see_or_change_preferences(): void
     {
-        $this->patchJson('/settings/notifications', ['newOrderNotification' => false])->assertUnauthorized();
+        $this->getJson('/settings/notifications/preferences')->assertUnauthorized();
+        $this->putJson('/settings/notifications', ['preferences' => []])->assertUnauthorized();
     }
 
-    public function test_preferences_update_without_wiping_other_settings(): void
+    public function test_customers_see_the_customer_categories_with_email_off(): void
     {
-        $user = User::factory()->create([
-            'settings' => ['onboardingStep' => 4, 'referralSignupNotification' => true],
-        ]);
+        Sanctum::actingAs(User::factory()->create(['email' => 'wanjiru@example.com']));
 
-        Sanctum::actingAs($user);
-
-        $this->patchJson('/settings/notifications', [
-            'newOrderNotification' => false,
-            'referralSignupNotification' => '0',
-            'orderUpdateNotification' => false,
-        ])
+        $this->getJson('/settings/notifications/preferences')
             ->assertOk()
-            ->assertJsonPath('data.orderUpdateNotification', false)
-            ->assertJsonPath('data.newOrderNotification', false)
-            ->assertJsonPath('data.referralSignupNotification', false)
-            ->assertJsonMissingPath('data.superInvoicesGeneratedNotification');
-
-        $settings = (array) $user->fresh()->settings;
-
-        $this->assertSame(4, $settings['onboardingStep']);
-        $this->assertFalse($settings['newOrderNotification']);
-        $this->assertFalse($settings['referralSignupNotification']);
+            ->assertJsonCount(1, 'categories')
+            ->assertJsonPath('categories.0.key', 'order-updates')
+            ->assertJsonPath('categories.0.group', 'Your orders')
+            ->assertJsonPath('categories.0.channels', ['inApp' => true, 'push' => true, 'email' => false])
+            ->assertJsonPath('email', 'wanjiru@example.com');
     }
 
-    public function test_values_must_be_boolean_and_unknown_keys_are_ignored(): void
+    public function test_kitchen_staff_see_the_kitchen_categories(): void
     {
-        $user = User::factory()->create();
+        $owner = $this->owner();
+        $this->kitchenFor($owner);
+
+        Sanctum::actingAs($owner);
+
+        $this->getJson('/settings/notifications/preferences')
+            ->assertOk()
+            ->assertJsonPath('categories.*.key', ['new-order', 'referral-signup']);
+    }
+
+    public function test_one_checkbox_saves_without_touching_the_others_or_other_settings(): void
+    {
+        $user = User::factory()
+            ->create(['settings' => ['onboardingStep' => 4]]);
 
         Sanctum::actingAs($user);
 
-        $this->patchJson('/settings/notifications', ['newOrderNotification' => 'nope'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('newOrderNotification');
+        $this->putJson('/settings/notifications', ['preferences' => ['order-updates' => ['email' => true]]])
+            ->assertOk()
+            ->assertJsonPath('categories.0.channels', ['inApp' => true, 'push' => true, 'email' => true]);
 
-        $this->patchJson('/settings/notifications', ['isAdmin' => true, 'newOrderNotification' => true])->assertOk();
+        $this->putJson('/settings/notifications', ['preferences' => ['order-updates' => ['push' => '0']]])
+            ->assertOk()
+            ->assertJsonPath('categories.0.channels', ['inApp' => true, 'push' => false, 'email' => true]);
 
-        $this->assertObjectNotHasProperty('isAdmin', $user->fresh()->settings);
+        $this->assertSame(4, $user->fresh()->settings->onboardingStep);
+    }
+
+    public function test_only_the_users_own_categories_and_known_channels_are_accepted(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->putJson('/settings/notifications', ['preferences' => ['new-order' => ['email' => true]]])
+            ->assertUnprocessable();
+
+        $this->putJson('/settings/notifications', ['preferences' => ['order-updates' => ['sms' => true]]])
+            ->assertUnprocessable();
+
+        $this->putJson('/settings/notifications', ['preferences' => ['order-updates' => ['email' => 'nope']]])
+            ->assertUnprocessable();
     }
 }

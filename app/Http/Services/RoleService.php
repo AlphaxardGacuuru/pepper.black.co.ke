@@ -13,7 +13,9 @@ class RoleService extends Service
     public function index($request)
     {
         if ($request->filled("idAndName")) {
-            $roles = Role::select("uuid as id", "name")
+            // The real key, not "uuid as id": RoleResource reads the id with
+            // getKey(), which is null when the uuid column isn't selected.
+            $roles = Role::select("uuid", "name")
                 ->orderBy("name", "DESC")
                 ->get();
 

@@ -2,7 +2,7 @@
 
 namespace App\Notifications;
 
-use App\Notifications\Concerns\HasEmailPreferenceAndWebPush;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,7 +15,7 @@ use NotificationChannels\WebPush\WebPushMessage;
  */
 class JobFailedNotification extends Notification
 {
-    use HasEmailPreferenceAndWebPush, Queueable;
+    use Queueable, RespectsNotificationPreferences;
 
     protected $jobName;
 

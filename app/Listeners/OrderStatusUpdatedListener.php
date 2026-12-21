@@ -2,7 +2,6 @@
 
 namespace App\Listeners;
 
-use App\Enums\EmailNotificationCategory;
 use App\Events\OrderStatusUpdatedEvent;
 use App\Notifications\OrderStatusNotification;
 use Illuminate\Support\Facades\Notification;
@@ -10,20 +9,22 @@ use Illuminate\Support\Facades\Notification;
 class OrderStatusUpdatedListener
 {
     /**
-     * Email the customer each step, when they left an email and, if they
-     * ordered signed in, haven't turned order update emails off.
+     * Tell the customer about each step: a signed-in customer on the channels
+     * they chose, a guest by email when they left one.
      */
     public function handle(OrderStatusUpdatedEvent $event): void
     {
-        if (! $event->order->customer_email) {
+        $notification = new OrderStatusNotification($event->order);
+
+        if ($event->order->user) {
+            $event->order->user->notify($notification);
+
             return;
         }
 
-        if ($event->order->user?->wantsEmail(EmailNotificationCategory::ORDER_UPDATES) === false) {
-            return;
+        if ($event->order->customer_email) {
+            Notification::route("mail", $event->order->customer_email)
+                ->notify($notification);
         }
-
-        Notification::route("mail", $event->order->customer_email)
-            ->notify(new OrderStatusNotification($event->order));
     }
 }

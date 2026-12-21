@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\EmailNotificationCategory;
+use App\Enums\NotificationCategory;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 
@@ -13,7 +13,7 @@ class UnsubscribeController extends Controller
      * route is signed, so the link can't be forged or reused for a different
      * user or category than the email it was sent in.
      */
-    public function show(User $user, EmailNotificationCategory $category): View
+    public function show(User $user, NotificationCategory $category): View
     {
         $user->unsubscribeFrom($category);
 

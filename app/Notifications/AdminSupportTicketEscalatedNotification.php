@@ -3,7 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\SupportTicket;
-use App\Notifications\Concerns\HasEmailPreferenceAndWebPush;
+use App\Notifications\Concerns\RespectsNotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,7 +17,7 @@ use NotificationChannels\WebPush\WebPushMessage;
  */
 class AdminSupportTicketEscalatedNotification extends Notification implements ShouldQueue
 {
-    use HasEmailPreferenceAndWebPush, Queueable;
+    use Queueable, RespectsNotificationPreferences;
 
     public function __construct(protected SupportTicket $ticket) {}
 
