@@ -39,15 +39,15 @@ class UserService extends Service
     /**
      * Platform-wide account counts for the super admin's users page.
      *
-     * @return array{total: int, verified: int, kitchenOwners: int, newThisMonth: int}
+     * @return array{total: int, verified: int, storeOwners: int, newThisMonth: int}
      */
     public function stats(): array
     {
         return [
             'total' => User::query()->count(),
             'verified' => User::query()->whereNotNull('email_verified_at')->count(),
-            'kitchenOwners' => User::query()
-                ->has('kitchens')
+            'storeOwners' => User::query()
+                ->has('stores')
                 ->count(),
             'newThisMonth' => User::query()
                 ->where('created_at', '>=', now()->startOfMonth())

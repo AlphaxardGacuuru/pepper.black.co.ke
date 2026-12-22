@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Head } from "@/lib/spa"
 import { useSuperReferrals, type SuperReferrer } from "@/queries/super"
 
-/** Who brought whom to Black Pepper, and how many of them run a kitchen. */
+/** Who brought whom to Black Pepper, and how many of them run a store. */
 export default function SuperReferralsPage() {
 	const [search, setSearch] = useState("")
 	const [page, setPage] = useState(1)
@@ -29,7 +29,7 @@ export default function SuperReferralsPage() {
 				<CardHeader className="px-4 sm:px-6">
 					<CardTitle className="text-base">Referrers</CardTitle>
 					<CardDescription>
-						Active referrals have set up a kitchen.
+						Active referrals have set up a store.
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="space-y-4 px-4 sm:px-6">

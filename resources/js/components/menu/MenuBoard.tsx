@@ -23,7 +23,7 @@ import { SelectField, SelectItem } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import toast from "@/lib/toast"
 import { cn } from "@/lib/utils"
-import { errorMessage, type KitchenOption } from "@/queries/kitchens"
+import { errorMessage, type StoreOption } from "@/queries/stores"
 import {
 	useMenu,
 	useReorderMenu,
@@ -291,26 +291,26 @@ function Subcategories({
 }
 
 type Props = {
-	kitchenId: string
-	kitchens: KitchenOption[]
-	onKitchenChange: (kitchenId: string) => void
-	/** Opens the add category dialog straight away (after adding a kitchen). */
+	storeId: string
+	stores: StoreOption[]
+	onStoreChange: (storeId: string) => void
+	/** Opens the add category dialog straight away (after adding a store). */
 	startAdding?: boolean
 }
 
 /**
- * A kitchen's menu as customers see it: a card per category in order,
+ * A store's menu as customers see it: a card per category in order,
  * dishes in order inside them. Everything is dragged into place and edited
  * without leaving the page.
  */
 export default function MenuBoard({
-	kitchenId,
-	kitchens,
-	onKitchenChange,
+	storeId,
+	stores,
+	onStoreChange,
 	startAdding = false,
 }: Props) {
-	const { data: menu, isLoading } = useMenu(kitchenId)
-	const reorderMenu = useReorderMenu(kitchenId)
+	const { data: menu, isLoading } = useMenu(storeId)
+	const reorderMenu = useReorderMenu(storeId)
 	const [search, setSearch] = useState("")
 	const [categoryDialog, setCategoryDialog] = useState<MenuCategoryDialogState>(
 		startAdding ? { parent: null } : null
@@ -395,22 +395,22 @@ export default function MenuBoard({
 				</CardHeader>
 				<CardContent>
 					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						{kitchens.length > 1 && (
+						{stores.length > 1 && (
 							<>
-								{/* Kitchen Start */}
+								{/* Store Start */}
 								<SelectField
-									label="Kitchen"
-									value={kitchenId}
-									onValueChange={onKitchenChange}>
-									{kitchens.map((kitchen) => (
+									label="Store"
+									value={storeId}
+									onValueChange={onStoreChange}>
+									{stores.map((store) => (
 										<SelectItem
-											key={kitchen.id}
-											value={kitchen.id}>
-											{kitchen.name}
+											key={store.id}
+											value={store.id}>
+											{store.name}
 										</SelectItem>
 									))}
 								</SelectField>
-								{/* Kitchen End */}
+								{/* Store End */}
 							</>
 						)}
 						{/* Search Start */}
@@ -558,12 +558,12 @@ export default function MenuBoard({
 
 			<MenuCategoryDialog
 				state={categoryDialog}
-				kitchenId={kitchenId}
+				storeId={storeId}
 				onClose={() => setCategoryDialog(null)}
 			/>
 			<MenuItemDialog
 				state={itemDialog}
-				kitchenId={kitchenId}
+				storeId={storeId}
 				categories={categories}
 				onClose={() => setItemDialog(null)}
 			/>

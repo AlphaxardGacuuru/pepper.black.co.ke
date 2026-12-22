@@ -20,7 +20,7 @@ return new class extends Migration
                 ->constrained()
                 ->onUpdate('cascade')
                 ->onDelete('cascade');
-            $table->foreignUuid('kitchen_id')
+            $table->foreignUuid('store_id')
                 ->nullable()
                 ->constrained()
                 ->onUpdate('cascade')

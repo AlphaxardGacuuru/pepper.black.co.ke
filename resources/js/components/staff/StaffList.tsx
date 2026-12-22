@@ -14,13 +14,13 @@ import PersonCell from "@/components/super/PersonCell"
 import { DataTable } from "@/components/ui/data-table"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDebouncedValue } from "@/components/super/use-debounced-value"
-import { useKitchenStaff, type KitchenStaff } from "@/queries/kitchens"
+import { useStoreStaff, type StoreStaff } from "@/queries/stores"
 import { useSuperRoles } from "@/queries/super"
 import Axios from "@/lib/axios"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 
-function RoleBadges({ staff }: { staff: KitchenStaff }) {
+function RoleBadges({ staff }: { staff: StoreStaff }) {
 	if (staff.roleNames.length === 0) {
 		return <span className="text-xs text-muted-foreground">No roles</span>
 	}
@@ -40,10 +40,10 @@ function RoleBadges({ staff }: { staff: KitchenStaff }) {
 }
 
 export default function StaffList({
-	kitchenId,
+	storeId,
 	basePath = "/admin/staff",
 }: {
-	kitchenId?: string
+	storeId?: string
 	/** Where the staff pages live, e.g. "/admin/staff" or "/super/staff". */
 	basePath?: string
 }) {
@@ -58,8 +58,8 @@ export default function StaffList({
 		data: staff,
 		isLoading,
 		isError,
-	} = useKitchenStaff(
-		kitchenId,
+	} = useStoreStaff(
+		storeId,
 		name,
 		page,
 		roleId === "all" ? undefined : roleId,
@@ -79,7 +79,7 @@ export default function StaffList({
 			)
 	}
 
-	const columns: ColumnDef<KitchenStaff>[] = [
+	const columns: ColumnDef<StoreStaff>[] = [
 		{
 			id: "name",
 			header: "Name",
@@ -186,7 +186,7 @@ export default function StaffList({
 							columns={columns}
 							data={staff?.data ?? []}
 							emptyMessage={
-								kitchenId ? "No staff on this kitchen" : "No staff found"
+								storeId ? "No staff on this store" : "No staff found"
 							}
 							pagination={{
 								currentPage: staff?.meta.current_page ?? 1,

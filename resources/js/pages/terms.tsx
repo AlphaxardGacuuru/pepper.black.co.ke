@@ -31,17 +31,17 @@ const sections: LegalSection[] = [
 		body: (
 			<>
 				<p>
-					{LEGAL.appName} is a technology platform. It lets independent kitchens
-					("Kitchens") publish their menus and receive orders, and lets customers
-					order from them through a Kitchen's page without creating an account.
+					{LEGAL.appName} is a technology platform. It lets independent stores
+					("Stores") publish their menus and receive orders, and lets customers
+					order from them through a Store's page without creating an account.
 				</p>
 				<p>
 					We do not prepare, sell or deliver food. When you order, the contract of
-					sale for the food and its delivery is between you and the Kitchen. The
-					Kitchen sets its menu, prices and delivery fee, prepares and delivers
+					sale for the food and its delivery is between you and the Store. The
+					Store sets its menu, prices and delivery fee, prepares and delivers
 					your order and takes your payment. We are not a party to that contract,
-					but we provide the tools that make it possible and we expect Kitchens to
-					follow the <a href="#kitchens">Rules for Kitchens</a>.
+					but we provide the tools that make it possible and we expect Stores to
+					follow the <a href="#stores">Rules for Stores</a>.
 				</p>
 			</>
 		),
@@ -53,12 +53,12 @@ const sections: LegalSection[] = [
 			<>
 				<ul>
 					<li>
-						Give your real name, a phone number the Kitchen can reach you on, and
+						Give your real name, a phone number the Store can reach you on, and
 						accurate delivery details (such as your house number). An email address
 						is optional and is used for your receipt and order updates.
 					</li>
 					<li>
-						Placing an order is an offer to buy from the Kitchen. The Kitchen may
+						Placing an order is an offer to buy from the Store. The Store may
 						accept it, or decline or cancel it (for example if an item has run out
 						or it cannot deliver to you). You can follow the order's progress on
 						its tracking page.
@@ -68,9 +68,9 @@ const sections: LegalSection[] = [
 						your name, house number and notes. Keep the link to yourself.
 					</li>
 					<li>
-						To change or cancel an order, contact the Kitchen directly using the
+						To change or cancel an order, contact the Store directly using the
 						phone number shown on the order page, as soon as possible. Once the
-						Kitchen has started preparing your food it may not be able to cancel.
+						Store has started preparing your food it may not be able to cancel.
 					</li>
 					<li>
 						Do not place fake or prank orders, or orders you do not intend to pay
@@ -86,16 +86,16 @@ const sections: LegalSection[] = [
 		body: (
 			<>
 				<p>
-					Prices and the Kitchen's delivery fee are shown in Kenya Shillings (KES)
+					Prices and the Store's delivery fee are shown in Kenya Shillings (KES)
 					before you place your order, and your order total includes both. The
-					Kitchen is responsible for its prices and for any taxes that apply to
+					Store is responsible for its prices and for any taxes that apply to
 					them.
 				</p>
 				<p>
-					You pay the Kitchen on delivery, in cash or by M-Pesa, as you chose when
+					You pay the Store on delivery, in cash or by M-Pesa, as you chose when
 					ordering. Payments do not go through {LEGAL.appName} and we never receive
 					or hold your money. Any refund, change or receipt for a payment is a
-					matter between you and the Kitchen.
+					matter between you and the Store.
 				</p>
 			</>
 		),
@@ -106,14 +106,14 @@ const sections: LegalSection[] = [
 		body: (
 			<>
 				<p>
-					Each Kitchen is solely responsible for the food it sells, including its
+					Each Store is solely responsible for the food it sells, including its
 					safety, hygiene, quality, ingredients, labelling, allergen information,
 					portion sizes and how it is packed and delivered.
 				</p>
 				<p>
 					If you have a food allergy, intolerance or other dietary need, contact
-					the Kitchen before you order to confirm what is in a dish. Menu
-					descriptions are written by the Kitchen and we do not check them.
+					the Store before you order to confirm what is in a dish. Menu
+					descriptions are written by the Store and we do not check them.
 				</p>
 			</>
 		),
@@ -125,15 +125,15 @@ const sections: LegalSection[] = [
 			<>
 				<p>
 					If your order is late, wrong, incomplete, or you are unhappy with the
-					food, contact the Kitchen first using the phone number on your order
-					page. The Kitchen is responsible for putting it right.
+					food, contact the Store first using the phone number on your order
+					page. The Store is responsible for putting it right.
 				</p>
 				<p>
-					If you cannot resolve it with the Kitchen, email us at{" "}
+					If you cannot resolve it with the Store, email us at{" "}
 					<a href={`mailto:${LEGAL.supportEmail}`}>{LEGAL.supportEmail}</a> with
-					your order reference. We will look into it and may contact the Kitchen,
-					and we may suspend or remove Kitchens that break these Terms. This does
-					not affect your rights against the Kitchen under the Consumer Protection
+					your order reference. We will look into it and may contact the Store,
+					and we may suspend or remove Stores that break these Terms. This does
+					not affect your rights against the Store under the Consumer Protection
 					Act, 2012 or any other law, or your right to report a food safety concern
 					to your county public health office.
 				</p>
@@ -142,11 +142,11 @@ const sections: LegalSection[] = [
 	},
 	{
 		id: "accounts",
-		title: "Kitchen accounts",
+		title: "Store accounts",
 		body: (
 			<>
 				<p>
-					Accounts are for people who run or work in a Kitchen ("Kitchen owners"
+					Accounts are for people who run or work in a Store ("Store owners"
 					and "staff"). You must be at least 18 years old to create one.
 				</p>
 				<ul>
@@ -159,7 +159,7 @@ const sections: LegalSection[] = [
 						you think it has been compromised.
 					</li>
 					<li>
-						Kitchen owners are responsible for the staff they add to their Kitchens,
+						Store owners are responsible for the staff they add to their Stores,
 						for the access they give them, and for removing access when someone
 						leaves.
 					</li>
@@ -168,11 +168,11 @@ const sections: LegalSection[] = [
 		),
 	},
 	{
-		id: "kitchens",
-		title: "Rules for Kitchens",
+		id: "stores",
+		title: "Rules for Stores",
 		body: (
 			<>
-				<p>If you list a Kitchen on {LEGAL.appName}, you agree that you will:</p>
+				<p>If you list a Store on {LEGAL.appName}, you agree that you will:</p>
 				<ul>
 					<li>
 						operate lawfully and hold, and keep valid, every licence and permit
@@ -220,10 +220,10 @@ const sections: LegalSection[] = [
 		title: "Your content",
 		body: (
 			<p>
-				Kitchens keep ownership of the names, descriptions and other content they
+				Stores keep ownership of the names, descriptions and other content they
 				add to the Service. You grant us a non-exclusive, royalty-free licence to
 				host, display and share that content on and in connection with the Service
-				(for example on your public Kitchen page) for as long as it is on the
+				(for example on your public Store page) for as long as it is on the
 				Service. You confirm you have the right to use it and that it is accurate
 				and not misleading.
 			</p>
@@ -235,10 +235,10 @@ const sections: LegalSection[] = [
 		body: (
 			<>
 				<p>
-					Each Kitchen is the data controller for the personal data of the
-					customers who order from it, and we process that data on the Kitchen's
+					Each Store is the data controller for the personal data of the
+					customers who order from it, and we process that data on the Store's
 					behalf to run the Service, as explained in our{" "}
-					<a href="/privacy">Privacy Policy</a>. As a Kitchen, you must:
+					<a href="/privacy">Privacy Policy</a>. As a Store, you must:
 				</p>
 				<ul>
 					<li>
@@ -281,7 +281,7 @@ const sections: LegalSection[] = [
 				</ul>
 				<p>
 					We may remove content and restrict, suspend or close accounts and
-					Kitchens that break these rules or the law, and we may report illegal
+					Stores that break these rules or the law, and we may report illegal
 					activity to the authorities.
 				</p>
 			</>
@@ -293,7 +293,7 @@ const sections: LegalSection[] = [
 		body: (
 			<p>
 				Customers do not pay us anything to use the Service. If we introduce fees
-				for Kitchens, we will tell you the price and terms in advance, and you can
+				for Stores, we will tell you the price and terms in advance, and you can
 				choose whether to continue.
 			</p>
 		),
@@ -304,14 +304,14 @@ const sections: LegalSection[] = [
 		body: (
 			<>
 				<p>
-					You can delete your account at any time from Settings. Deleting a Kitchen
-					owner's account permanently deletes the Kitchens it owns, with their
+					You can delete your account at any time from Settings. Deleting a Store
+					owner's account permanently deletes the Stores it owns, with their
 					menus and order history, so keep any records you need (for example for
 					tax purposes) before you delete it.
 				</p>
 				<p>
-					We may suspend or close an account or Kitchen if you break these Terms,
-					if required by law, or to protect customers, Kitchens or the Service.
+					We may suspend or close an account or Store if you break these Terms,
+					if required by law, or to protect customers, Stores or the Service.
 					Where reasonable, we will tell you why and give you a chance to respond.
 				</p>
 			</>
@@ -325,12 +325,12 @@ const sections: LegalSection[] = [
 				<p>
 					The Service is provided "as is" and "as available". We work to keep it
 					running and secure, but we do not promise it will be uninterrupted or
-					error free, or that an order will reach a Kitchen at a particular time.
+					error free, or that an order will reach a Store at a particular time.
 				</p>
 				<p>
 					Because we do not sell, prepare or deliver food or take payments, we are
 					not responsible for the food, its safety or quality, delivery, payment,
-					or anything else a Kitchen does or fails to do. Kitchens are independent
+					or anything else a Store does or fails to do. Stores are independent
 					businesses, not our employees or agents.
 				</p>
 				<p>
@@ -388,7 +388,7 @@ export default function Terms() {
 			intro={
 				<p>
 					Please read these Terms carefully. They explain your rights and
-					obligations when you order food from a Kitchen, or run a Kitchen, on{" "}
+					obligations when you order food from a Store, or run a Store, on{" "}
 					{LEGAL.appName}.
 				</p>
 			}

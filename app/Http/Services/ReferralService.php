@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Who referred whom. A referral counts as "active" once the referee has
- * set up a kitchen.
+ * set up a store.
  */
 class ReferralService extends Service
 {
@@ -46,7 +46,7 @@ class ReferralService extends Service
                     'avatar' => $referrer->avatar,
                     'referralsCount' => $referrals->count(),
                     'activeReferralsCount' => $referrals
-                        ->where('hasKitchen', true)
+                        ->where('hasStore', true)
                         ->count(),
                 ])));
     }
@@ -84,7 +84,7 @@ class ReferralService extends Service
     {
         return Referral::query()
             ->with('referee:id,name')
-            ->withExists('referee as referee_has_kitchen', fn ($query) => $query->has('kitchens'))
+            ->withExists('referee as referee_has_store', fn ($query) => $query->has('stores'))
             ->where('referer_id', $referrer->id)
             ->orderByDesc('created_at')
             ->get()
@@ -92,7 +92,7 @@ class ReferralService extends Service
                 'id' => $referral->id,
                 'refereeId' => $referral->referee_id,
                 'refereeName' => $referral->referee?->name,
-                'hasKitchen' => (bool) $referral->referee_has_kitchen,
+                'hasStore' => (bool) $referral->referee_has_store,
                 'createdAt' => $referral->created_at,
             ]);
     }

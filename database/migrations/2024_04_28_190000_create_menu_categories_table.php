@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The headings on a kitchen's menu (Main course, Drinks), in the owner's
+ * The headings on a store's menu (Main course, Drinks), in the owner's
  * order, and subcategories one level under them (Rice under Main course).
  * Names are unique among their siblings, so "Rice" can sit under both
  * Breakfast and Main course.
@@ -16,7 +16,7 @@ return new class extends Migration
     {
         Schema::create('menu_categories', function(Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('kitchen_id')
+            $table->foreignUuid('store_id')
                 ->constrained()
                 ->cascadeOnUpdate()
                 ->cascadeOnDelete();
@@ -29,7 +29,7 @@ return new class extends Migration
             $table->boolean('is_available')->default(true);
             $table->timestamps();
 
-            $table->unique(['kitchen_id', 'parent_id', 'name']);
+            $table->unique(['store_id', 'parent_id', 'name']);
         });
     }
 

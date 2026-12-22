@@ -4,40 +4,37 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Link } from "@/components/ui/link"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useApp } from "@/contexts/AppContext"
-import { kitchenFilter, useKitchenOptions } from "@/queries/kitchens"
+import { storeFilter, useStoreOptions } from "@/queries/stores"
 
 /**
- * One kitchen's menu: `?kitchenId=` (from a kitchen's card), else the
- * kitchen picked in the header, else the first one. `?add=1` opens the add
- * category dialog (straight after adding a kitchen).
+ * One store's menu: `?storeId=` (from a store's card), else the
+ * store picked in the header, else the first one. `?add=1` opens the add
+ * category dialog (straight after adding a store).
  */
 export default function MenuIndexPage() {
-	const { selectedKitchenId, setSelectedKitchenId } = useApp()
-	const { data: kitchens = [], isLoading } = useKitchenOptions()
+	const { selectedStoreId, setSelectedStoreId } = useApp()
+	const { data: stores = [], isLoading } = useStoreOptions()
 	const params = new URLSearchParams(window.location.search)
-	const [linkedKitchenId, setLinkedKitchenId] = useState(
-		params.get("kitchenId")
-	)
+	const [linkedStoreId, setLinkedStoreId] = useState(params.get("storeId"))
 
-	const kitchenId =
-		linkedKitchenId ?? kitchenFilter(selectedKitchenId) ?? kitchens[0]?.id
+	const storeId = linkedStoreId ?? storeFilter(selectedStoreId) ?? stores[0]?.id
 
 	if (isLoading) {
 		return <Skeleton className="h-96 w-full" />
 	}
 
-	if (!kitchenId) {
+	if (!storeId) {
 		return (
 			<Card>
 				<CardContent className="space-y-4 py-10 text-center">
 					<p className="text-muted-foreground">
-						Add your kitchen first, then its menu.
+						Add your store first, then its menu.
 					</p>
 					<Link
-						href="/admin/kitchens/create"
+						href="/admin/stores/create"
 						variant="solid"
 						size="sm"
-						text="Add kitchen"
+						text="Add store"
 					/>
 				</CardContent>
 			</Card>
@@ -46,13 +43,13 @@ export default function MenuIndexPage() {
 
 	return (
 		<MenuBoard
-			key={kitchenId}
-			kitchenId={kitchenId}
-			kitchens={kitchens}
+			key={storeId}
+			storeId={storeId}
+			stores={stores}
 			startAdding={params.get("add") === "1"}
-			onKitchenChange={(id) => {
-				setLinkedKitchenId(null)
-				setSelectedKitchenId(id)
+			onStoreChange={(id) => {
+				setLinkedStoreId(null)
+				setSelectedStoreId(id)
 			}}
 		/>
 	)

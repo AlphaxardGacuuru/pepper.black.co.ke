@@ -21,11 +21,11 @@ class UserResource extends JsonResource
             "roles" => $this->roles,
         ];
 
-        $userKitchenRoles = $this
-            ->userKitchens
-            ->map(fn ($userKitchen) => [
-                "kitchenId" => $userKitchen->kitchen_id,
-                "roles" => $userKitchen->roles,
+        $userStoreRoles = $this
+            ->userStores
+            ->map(fn ($userStore) => [
+                "storeId" => $userStore->store_id,
+                "roles" => $userStore->roles,
             ]);
 
         $userRoleNames = [
@@ -33,11 +33,11 @@ class UserResource extends JsonResource
             "roleNames" => $this->getRoleNames(),
         ];
 
-        $userKitchenRoleNames = $this
-            ->userKitchens
-            ->map(fn ($userKitchen) => [
-                "kitchenId" => $userKitchen->kitchen_id,
-                "roleNames" => $userKitchen->getRoleNames(),
+        $userStoreRoleNames = $this
+            ->userStores
+            ->map(fn ($userStore) => [
+                "storeId" => $userStore->store_id,
+                "roleNames" => $userStore->getRoleNames(),
             ])
             ->values();
 
@@ -52,17 +52,17 @@ class UserResource extends JsonResource
             "accountType" => $this->account_type,
             "emailVerifiedAt" => $this->email_verified_at,
             "settings" => $this->settings,
-            "kitchenIds" => $this
-                ->kitchens
+            "storeIds" => $this
+                ->stores
                 ->pluck("id"),
-            "assignedKitchenIds" => $this
-                ->userKitchens
-                ->pluck("kitchen_id"),
-            "roles" => [$userRoles, ...$userKitchenRoles],
-            "roleNames" => [$userRoleNames, ...$userKitchenRoleNames],
+            "assignedStoreIds" => $this
+                ->userStores
+                ->pluck("store_id"),
+            "roles" => [$userRoles, ...$userStoreRoles],
+            "roleNames" => [$userRoleNames, ...$userStoreRoleNames],
             "permissions" => $this
-                ->userKitchens
-                ->flatMap(fn ($userKitchen) => $userKitchen
+                ->userStores
+                ->flatMap(fn ($userStore) => $userStore
                     ->getAllPermissions()
                     ->pluck('name'))
                 ->unique()

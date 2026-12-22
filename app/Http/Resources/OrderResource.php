@@ -19,8 +19,8 @@ class OrderResource extends JsonResource
     {
         return [
             "id" => $this->id,
-            "kitchenId" => $this->kitchen_id,
-            "kitchenName" => $this->whenLoaded("kitchen", fn () => $this->kitchen?->name),
+            "storeId" => $this->store_id,
+            "storeName" => $this->whenLoaded("store", fn () => $this->store?->name),
             "number" => $this->number,
             "reference" => $this->reference(),
             "customerName" => $this->customer_name,
@@ -49,7 +49,7 @@ class OrderResource extends JsonResource
                     "subtotal" => (float) $item->subtotal,
                 ])
                 ->values()),
-            // Staff names only when the kitchen's view loaded them.
+            // Staff names only when the store's view loaded them.
             $this->mergeWhen($this->relationLoaded("pickedBy"), fn () => [
                 "handledBy" => $this->handler()?->name,
                 "steps" => $this->steps(),

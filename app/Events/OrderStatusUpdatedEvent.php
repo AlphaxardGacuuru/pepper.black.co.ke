@@ -10,8 +10,8 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * The kitchen moved an order along (or cancelled it). Broadcast so every
- * screen on the kitchen's order queue stays in step.
+ * The store moved an order along (or cancelled it). Broadcast so every
+ * screen on the store's order queue stays in step.
  */
 class OrderStatusUpdatedEvent implements ShouldBroadcast
 {
@@ -24,7 +24,7 @@ class OrderStatusUpdatedEvent implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        return [new PrivateChannel("kitchen.{$this->order->kitchen_id}")];
+        return [new PrivateChannel("store.{$this->order->store_id}")];
     }
 
     public function broadcastAs(): string

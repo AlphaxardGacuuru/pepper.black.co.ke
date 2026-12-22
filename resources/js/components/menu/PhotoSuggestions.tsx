@@ -2,7 +2,7 @@ import { Check, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 import {
 	useSuggestPhotos,
 	type PhotoSuggestionResults,

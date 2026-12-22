@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
 import type { OpeningHours } from "@/lib/opening-hours"
-import type { MutationResponse } from "@/queries/kitchens"
+import type { MutationResponse } from "@/queries/stores"
 import type { OrderItem, OrderStatus } from "@/queries/orders"
 
 /** What customers see: menus and orders are open to anyone, placing an order needs an account. */
@@ -17,11 +17,14 @@ export type PublicMenuItem = {
 	price: number
 }
 
-/** A kitchen in the list of every kitchen. */
+/** A store in the list of every store. */
 export type ServiceFeeRule = { type: "flat" | "percentage"; value: number }
 
 /** The service fee on dishes worth `subtotal`, as Order::serviceFeeFor() works it out. */
-export function serviceFeeFor(rule: ServiceFeeRule | undefined, subtotal: number): number {
+export function serviceFeeFor(
+	rule: ServiceFeeRule | undefined,
+	subtotal: number
+): number {
 	if (!rule) {
 		return 0
 	}
@@ -31,10 +34,10 @@ export function serviceFeeFor(rule: ServiceFeeRule | undefined, subtotal: number
 		: rule.value
 }
 
-/** Brought to the customer's house, or collected from the kitchen. */
+/** Brought to the customer's house, or collected from the store. */
 export type Fulfilment = "delivery" | "pickup"
 
-export type PublicKitchenSummary = {
+export type PublicStoreSummary = {
 	id: string
 	name: string
 	location: string
@@ -48,7 +51,7 @@ export type PublicKitchenSummary = {
 	itemsCount: number
 }
 
-export type PublicKitchen = {
+export type PublicStore = {
 	id: string
 	name: string
 	location: string
@@ -87,7 +90,7 @@ export type PublicOrder = {
 	 * name). Missing from copies saved before it existed.
 	 */
 	steps?: Partial<Record<OrderStatus, { at: string; by: string | null }>>
-	kitchen: { id: string; name: string; phone: string }
+	store: { id: string; name: string; phone: string }
 	createdAt: string
 	updatedAt: string
 }
@@ -103,24 +106,24 @@ export type PlaceOrderPayload = {
 	terms: boolean
 }
 
-/** Every kitchen, open ones first. */
-export function usePublicKitchens(search: string) {
+/** Every store, open ones first. */
+export function usePublicStores(search: string) {
 	return useQuery({
-		queryKey: ["public", "kitchens", "list", search],
+		queryKey: ["public", "stores", "list", search],
 		queryFn: () =>
-			Axios.get<{ data: PublicKitchenSummary[] }>("api/public/kitchens", {
+			Axios.get<{ data: PublicStoreSummary[] }>("api/public/stores", {
 				params: { search: search || undefined },
 			}).then((res) => res.data.data),
 		placeholderData: (previous) => previous,
 	})
 }
 
-/** A kitchen by its id (or the slug older links carry). */
-export function usePublicKitchen(id: string) {
+/** A store by its id (or the slug older links carry). */
+export function usePublicStore(id: string) {
 	return useQuery({
-		queryKey: ["public", "kitchens", id],
+		queryKey: ["public", "stores", id],
 		queryFn: () =>
-			Axios.get<{ data: PublicKitchen }>(`api/public/kitchens/${id}`).then(
+			Axios.get<{ data: PublicStore }>(`api/public/stores/${id}`).then(
 				(res) => res.data.data
 			),
 		retry: false,
@@ -131,7 +134,7 @@ export function usePlaceOrder(id: string) {
 	return useMutation({
 		mutationFn: (payload: PlaceOrderPayload) =>
 			Axios.post<MutationResponse<PublicOrder>>(
-				`api/public/kitchens/${id}/orders`,
+				`api/public/stores/${id}/orders`,
 				payload
 			).then((res) => res.data),
 	})

@@ -1,7 +1,7 @@
 {
 	"name": "Black Pepper",
 	"short_name": "Black Pepper",
-	"description": "Order food from your neighbourhood kitchen",
+	"description": "Order food from your neighbourhood store",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",

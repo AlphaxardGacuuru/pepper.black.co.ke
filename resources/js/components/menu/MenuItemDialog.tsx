@@ -8,7 +8,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog"
 import toast from "@/lib/toast"
-import { errorMessage, fieldErrors, type FieldErrors } from "@/queries/kitchens"
+import { errorMessage, fieldErrors, type FieldErrors } from "@/queries/stores"
 import {
 	useCreateMenuItem,
 	useUpdateMenuItem,
@@ -25,7 +25,7 @@ export type MenuItemDialogState =
 
 type Props = {
 	state: MenuItemDialogState
-	kitchenId: string
+	storeId: string
 	categories: MenuCategory[]
 	onClose: () => void
 }
@@ -36,7 +36,7 @@ type Props = {
  */
 export default function MenuItemDialog({
 	state,
-	kitchenId,
+	storeId,
 	categories,
 	onClose,
 }: Props) {
@@ -120,7 +120,7 @@ export default function MenuItemDialog({
 					<MenuItemForm
 						key={menuItem?.id ?? `new-${formKey}`}
 						menuItem={menuItem}
-						kitchenId={kitchenId}
+						storeId={storeId}
 						categories={categories}
 						defaultCategoryId={
 							lastCategoryId !== undefined

@@ -8,7 +8,7 @@ import {
 	Trash2,
 	UtensilsCrossed,
 } from "lucide-react"
-import ConfirmDialog from "@/components/kitchens/ConfirmDialog"
+import ConfirmDialog from "@/components/stores/ConfirmDialog"
 import InlinePrice from "@/components/menu/InlinePrice"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,7 +21,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import toast from "@/lib/toast"
 import { cn } from "@/lib/utils"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 import {
 	useDeleteMenuItem,
 	useDuplicateMenuItem,

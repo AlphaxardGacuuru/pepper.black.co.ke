@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdateMenuCategoryRequest extends FormRequest
 {
     /**
-     * Whoever manages the category's kitchen (MenuCategoryPolicy::update()).
+     * Whoever manages the category's store (MenuCategoryPolicy::update()).
      */
     public function authorize(): bool
     {
@@ -41,7 +41,7 @@ class UpdateMenuCategoryRequest extends FormRequest
                 "max:100",
                 function(string $attribute, mixed $value, Closure $fail): void {
                     $taken = MenuCategory::query()
-                        ->where("kitchen_id", $this->menuCategory()->kitchen_id)
+                        ->where("store_id", $this->menuCategory()->store_id)
                         ->where("parent_id", $this->menuCategory()->parent_id)
                         ->whereKeyNot($this->menuCategory()->id)
                         ->whereRaw("LOWER(name) = ?", [mb_strtolower(MenuCategoryService::clean($value))])

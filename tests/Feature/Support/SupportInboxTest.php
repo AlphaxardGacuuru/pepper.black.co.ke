@@ -13,7 +13,7 @@ use App\Notifications\SupportTicketRepliedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Ai\Prompts\AgentPrompt;
-use Tests\Feature\Kitchens\CreatesKitchens;
+use Tests\Feature\Stores\CreatesStores;
 use Tests\TestCase;
 
 /**
@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class SupportInboxTest extends TestCase
 {
-    use CreatesKitchens, RefreshDatabase;
+    use CreatesStores, RefreshDatabase;
 
     protected function setUp(): void
     {

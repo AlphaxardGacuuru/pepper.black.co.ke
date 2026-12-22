@@ -1,7 +1,7 @@
 /**
  * A short two-note chime for a new order, made with Web Audio so there's no
  * sound file to load. Browsers only play it once the page has been
- * interacted with; a kitchen tablet that's been tapped once is fine.
+ * interacted with; a store tablet that's been tapped once is fine.
  */
 export function playChime(): void {
 	try {

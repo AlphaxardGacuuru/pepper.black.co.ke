@@ -61,7 +61,7 @@ const LEGAL_PAGES = new Set(["terms", "privacy"])
 /** Anyone can browse a menu and follow an order; placing one asks them to sign in there. */
 const PUBLIC_CUSTOMER_PAGES = new Set([
 	"customer/dashboard",
-	"customer/kitchens/[id]",
+	"customer/stores/[id]",
 	"customer/orders/[id]",
 ])
 
@@ -180,7 +180,7 @@ const tanstackRoutes = discoveredRoutes.map((discoveredRoute) => {
 
 const routeTree = rootRoute.addChildren(tanstackRoutes)
 
-// Query strings stay plain strings (?kitchenId=12), matching the pages that
+// Query strings stay plain strings (?storeId=12), matching the pages that
 // read them with URLSearchParams, instead of TanStack's JSON-encoded default.
 const router = createRouter({
 	routeTree,

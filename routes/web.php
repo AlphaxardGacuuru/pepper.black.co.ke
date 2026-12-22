@@ -19,9 +19,9 @@ require __DIR__ . '/settings.php';
 Route::redirect('admin', '/admin/dashboard');
 
 // Storefront and tracking links shared before they moved under /customer.
-Route::permanentRedirect('kitchens', '/customer/dashboard');
-Route::permanentRedirect('customer/kitchens', '/customer/dashboard');
-Route::permanentRedirect('kitchens/{kitchen}', '/customer/kitchens/{kitchen}');
+Route::permanentRedirect('stores', '/customer/dashboard');
+Route::permanentRedirect('customer/stores', '/customer/dashboard');
+Route::permanentRedirect('stores/{store}', '/customer/stores/{store}');
 Route::permanentRedirect('orders/{order}', '/customer/orders/{order}');
 
 Route::fallback(fn () => view('app'));

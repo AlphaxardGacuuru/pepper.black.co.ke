@@ -7,24 +7,24 @@ import {
 	Store,
 } from "lucide-react"
 import SalesBar from "@/components/dashboard/SalesBar"
-import { kes } from "@/components/kitchens/amounts"
+import { kes } from "@/components/stores/amounts"
 import SuperStatCard from "@/components/super/SuperStatCard"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link } from "@/components/ui/link"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useApp } from "@/contexts/AppContext"
 import { useDashboard } from "@/queries/dashboard"
-import { kitchenFilter } from "@/queries/kitchens"
+import { storeFilter } from "@/queries/stores"
 import { OPEN_STATUSES, ORDER_STATUS_LABELS } from "@/queries/orders"
 
 /** Today at a glance: orders, sales, what's waiting and what sells. */
 export default function DashboardPage() {
-	const { selectedKitchenId } = useApp()
+	const { selectedStoreId } = useApp()
 	const { data: dashboard, isLoading } = useDashboard(
-		kitchenFilter(selectedKitchenId)
+		storeFilter(selectedStoreId)
 	)
 
-	if (!isLoading && dashboard?.kitchensCount === 0) {
+	if (!isLoading && dashboard?.storesCount === 0) {
 		return (
 			<Card>
 				<CardContent className="space-y-4 py-12 text-center">
@@ -32,15 +32,15 @@ export default function DashboardPage() {
 					<div className="space-y-1">
 						<p className="text-lg font-semibold">Welcome to Black Pepper</p>
 						<p className="mx-auto max-w-md text-sm text-muted-foreground">
-							Add your kitchen and its menu. You'll get a link to share with
-							your neighbours, and their orders show up here.
+							Add your store and its menu. You'll get a link to share with your
+							neighbours, and their orders show up here.
 						</p>
 					</div>
 					<Link
-						href="/admin/kitchens/create"
+						href="/admin/stores/create"
 						variant="solid"
 						icon={<Plus className="size-4" />}
-						text="Add your kitchen"
+						text="Add your store"
 					/>
 				</CardContent>
 			</Card>

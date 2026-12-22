@@ -1,18 +1,22 @@
 import { Check, Phone, UserRound, XCircle } from "lucide-react"
-import { kes } from "@/components/kitchens/amounts"
+import { kes } from "@/components/stores/amounts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link } from "@/components/ui/link"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Head } from "@/lib/spa"
 import { cn } from "@/lib/utils"
-import { PAYMENT_METHOD_LABELS, orderTime, type OrderStatus } from "@/queries/orders"
+import {
+	PAYMENT_METHOD_LABELS,
+	orderTime,
+	type OrderStatus,
+} from "@/queries/orders"
 import { usePublicOrder, type PublicOrder } from "@/queries/public"
 
 const STEPS: { status: OrderStatus; label: string; detail: string }[] = [
 	{
 		status: "pending",
 		label: "Order placed",
-		detail: "Waiting for the kitchen",
+		detail: "Waiting for the store",
 	},
 	{
 		status: "preparing",
@@ -30,7 +34,11 @@ const STEPS: { status: OrderStatus; label: string; detail: string }[] = [
 /** A pickup order moves through the same statuses, named for collecting it. */
 const PICKUP_STEPS = STEPS.map((step) =>
 	step.status === "out_for_delivery"
-		? { ...step, label: "Ready to collect", detail: "Collect it from the kitchen" }
+		? {
+				...step,
+				label: "Ready to collect",
+				detail: "Collect it from the store",
+			}
 		: step.status === "delivered"
 			? { ...step, label: "Collected" }
 			: step
@@ -88,7 +96,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 
 			<div className="space-y-6">
 				<div className="space-y-1">
-					<p className="text-sm text-muted-foreground">{order.kitchen.name}</p>
+					<p className="text-sm text-muted-foreground">{order.store.name}</p>
 					<h1 className="text-2xl font-bold">Order {order.reference}</h1>
 					<p className="text-sm text-muted-foreground">
 						{isPickup
@@ -106,7 +114,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 								<div>
 									<p className="font-semibold">Order cancelled</p>
 									<p className="text-sm text-muted-foreground">
-										{order.kitchen.name} couldn't take this order. Call them if
+										{order.store.name} couldn't take this order. Call them if
 										you have questions.
 									</p>
 									<StepBy step={order.steps?.cancelled} />
@@ -212,13 +220,13 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<a
-						href={`tel:${order.kitchen.phone}`}
+						href={`tel:${order.store.phone}`}
 						className="inline-flex h-9 items-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent">
 						<Phone className="size-4" />
-						Call {order.kitchen.name}
+						Call {order.store.name}
 					</a>
 					<Link
-						href={`/customer/kitchens/${order.kitchen.id}`}
+						href={`/customer/stores/${order.store.id}`}
 						variant="solid"
 						text="Order again"
 					/>

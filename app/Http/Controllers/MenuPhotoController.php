@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Services\FoodPhotoService;
-use App\Models\Kitchen;
+use App\Models\Store;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Suggested photos for a dish, for the people who run a kitchen.
+ * Suggested photos for a dish, for the people who run a store.
  */
 class MenuPhotoController extends Controller
 {
@@ -22,7 +22,7 @@ class MenuPhotoController extends Controller
      */
     public function suggest(Request $request): Response
     {
-        $this->ensureRunsAKitchen($request);
+        $this->ensureRunsAStore($request);
 
         $request->validate([
             "name" => ["required", "string", "max:255"],
@@ -41,10 +41,10 @@ class MenuPhotoController extends Controller
         ], 200);
     }
 
-    protected function ensureRunsAKitchen(Request $request): void
+    protected function ensureRunsAStore(Request $request): void
     {
-        abort_unless(Kitchen::query()
+        abort_unless(Store::query()
             ->accessibleBy($request->user())
-            ->exists(), 403, "Only kitchens can look for menu photos.");
+            ->exists(), 403, "Only stores can look for menu photos.");
     }
 }

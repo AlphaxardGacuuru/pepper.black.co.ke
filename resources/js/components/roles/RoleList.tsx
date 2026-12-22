@@ -9,7 +9,7 @@ import { DataTable } from "@/components/ui/data-table"
 import { Input } from "@/components/ui/input"
 import { Link } from "@/components/ui/link"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 import { type Role, useDeleteRole, useRoles } from "@/queries/roles"
 
 type Props = {

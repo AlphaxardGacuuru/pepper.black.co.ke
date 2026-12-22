@@ -6,8 +6,8 @@ use App\Http\Requests\MenuCategories\StoreMenuCategoryRequest;
 use App\Http\Requests\MenuCategories\UpdateMenuCategoryRequest;
 use App\Http\Resources\MenuCategoryResource;
 use App\Http\Services\MenuCategoryService;
-use App\Models\Kitchen;
 use App\Models\MenuCategory;
+use App\Models\Store;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -21,24 +21,24 @@ class MenuCategoryController extends Controller
     }
 
     /**
-     * The kitchen's whole menu: categories in order with their items and
+     * The store's whole menu: categories in order with their items and
      * subcategories, and the items without a category under `uncategorised`.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $request->validate(["kitchenId" => ["required", "uuid"]]);
+        $request->validate(["storeId" => ["required", "uuid"]]);
 
-        $kitchen = Kitchen::query()
-            ->findOrFail($request->input("kitchenId"));
+        $store = Store::query()
+            ->findOrFail($request->input("storeId"));
 
-        Gate::authorize("view", $kitchen);
+        Gate::authorize("view", $store);
 
-        return $this->service->index($kitchen);
+        return $this->service->index($store);
     }
 
     public function store(StoreMenuCategoryRequest $request): Response
     {
-        [$saved, $message, $menuCategory] = $this->service->store($request->kitchen(), $request->input("name"), $request->parent());
+        [$saved, $message, $menuCategory] = $this->service->store($request->store(), $request->input("name"), $request->parent());
 
         return response([
             "status" => $saved,
@@ -75,22 +75,22 @@ class MenuCategoryController extends Controller
     }
 
     /**
-     * Put the kitchen's categories in the order of `ids`.
+     * Put the store's categories in the order of `ids`.
      */
     public function reorder(Request $request): Response
     {
         $request->validate([
-            "kitchenId" => ["required", "uuid"],
+            "storeId" => ["required", "uuid"],
             "ids" => ["required", "array", "max:200"],
             "ids.*" => ["uuid"],
         ]);
 
-        $kitchen = Kitchen::query()
-            ->findOrFail($request->input("kitchenId"));
+        $store = Store::query()
+            ->findOrFail($request->input("storeId"));
 
-        Gate::authorize("update", $kitchen);
+        Gate::authorize("update", $store);
 
-        $this->service->reorder($kitchen, $request->input("ids"));
+        $this->service->reorder($store, $request->input("ids"));
 
         return response([
             "status" => true,

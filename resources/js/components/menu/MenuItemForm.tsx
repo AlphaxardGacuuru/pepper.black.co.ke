@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { Trash2 } from "lucide-react"
-import { formatAmount, rawAmount } from "@/components/kitchens/amounts"
+import { formatAmount, rawAmount } from "@/components/stores/amounts"
 import PhotoCredit from "@/components/menu/PhotoCredit"
 import PhotoSuggestions from "@/components/menu/PhotoSuggestions"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ import { SelectField, SelectItem } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import type { FieldErrors } from "@/queries/kitchens"
+import type { FieldErrors } from "@/queries/stores"
 import type {
 	MenuCategory,
 	MenuItem,
@@ -47,8 +47,8 @@ function placement(
 type Props = {
 	/** The item being edited; leave out to add one. */
 	menuItem?: MenuItem
-	kitchenId: string
-	/** The kitchen's categories, each with its sub categories, in menu order. */
+	storeId: string
+	/** The store's categories, each with its sub categories, in menu order. */
 	categories: MenuCategory[]
 	/** The category or sub category a new item goes in, when added from one. */
 	defaultCategoryId?: string | null
@@ -61,7 +61,7 @@ type Props = {
 /** What a dish is called, what it costs, its photo and whether it's on today. */
 export default function MenuItemForm({
 	menuItem,
-	kitchenId,
+	storeId,
 	categories,
 	defaultCategoryId,
 	submitting,
@@ -89,7 +89,7 @@ export default function MenuItemForm({
 	const [uploading, setUploading] = useState(false)
 
 	const payload = (): MenuItemPayload => ({
-		kitchenId,
+		storeId,
 		name: name.trim(),
 		menuCategoryId: subcategoryId ?? categoryId,
 		description,

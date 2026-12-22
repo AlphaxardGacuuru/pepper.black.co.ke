@@ -74,16 +74,16 @@ class GoogleSignInToOrderTest extends TestCase
     {
         $this->fakeRedirect();
 
-        $this->get('/login/google/redirect?redirect=' . urlencode('/customer/kitchens/tamu-bites?checkout=1'))
+        $this->get('/login/google/redirect?redirect=' . urlencode('/customer/stores/tamu-bites?checkout=1'))
             ->assertRedirect('https://accounts.google.com/o/oauth2/auth')
-            ->assertCookie(self::REDIRECT_COOKIE, '/customer/kitchens/tamu-bites?checkout=1');
+            ->assertCookie(self::REDIRECT_COOKIE, '/customer/stores/tamu-bites?checkout=1');
     }
 
     public function test_the_redirect_never_returns_to_another_site(): void
     {
         $this->fakeRedirect();
 
-        collect(['https://evil.test', '//evil.test', '/\\evil.test', 'kitchens'])
+        collect(['https://evil.test', '//evil.test', '/\\evil.test', 'stores'])
             ->each(fn (string $redirect) => $this
                 ->get('/login/google/redirect?redirect=' . urlencode($redirect))
                 ->assertCookieMissing(self::REDIRECT_COOKIE));
@@ -99,14 +99,14 @@ class GoogleSignInToOrderTest extends TestCase
             ->andReturn($provider);
 
         $location = $this
-            ->withCookie(self::REDIRECT_COOKIE, '/customer/kitchens/tamu-bites?checkout=1')
+            ->withCookie(self::REDIRECT_COOKIE, '/customer/stores/tamu-bites?checkout=1')
             ->get('/login/google/callback')
             ->assertCookieExpired(self::REDIRECT_COOKIE)
             ->headers
             ->get('Location');
 
         $this->assertStringContainsString('/socialite-callback?token=', $location);
-        $this->assertStringContainsString('&redirect=' . rawurlencode('/customer/kitchens/tamu-bites?checkout=1'), $location);
+        $this->assertStringContainsString('&redirect=' . rawurlencode('/customer/stores/tamu-bites?checkout=1'), $location);
     }
 
     public function test_one_tap_signs_up_a_new_customer_and_issues_a_token(): void

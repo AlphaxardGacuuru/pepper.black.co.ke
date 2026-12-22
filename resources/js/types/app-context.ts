@@ -46,8 +46,8 @@ export type AppContextValue = {
 	setAdminMenu: Dispatch<SetStateAction<string>>
 	page: PageState
 	setPage: Dispatch<SetStateAction<PageState>>
-	selectedKitchenId: string
-	setSelectedKitchenId: Dispatch<SetStateAction<string>>
+	selectedStoreId: string
+	setSelectedStoreId: Dispatch<SetStateAction<string>>
 	loadingItems: number
 	setLoadingItems: Dispatch<SetStateAction<number>>
 	downloadLink: string | null

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import StaffForm, { type StaffFormValues } from "@/components/staff/StaffForm"
 import Axios from "@/lib/axios"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 
 export default function SuperStaffCreatePage() {
 	const navigate = useNavigate()

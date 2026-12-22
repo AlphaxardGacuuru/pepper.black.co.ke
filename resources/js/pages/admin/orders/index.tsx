@@ -3,7 +3,7 @@ import OrderBoard from "@/components/orders/OrderBoard"
 import OrderHistory from "@/components/orders/OrderHistory"
 import { TabList } from "@/components/ui/tab-list"
 import { useApp } from "@/contexts/AppContext"
-import { kitchenFilter } from "@/queries/kitchens"
+import { storeFilter } from "@/queries/stores"
 
 type View = "live" | "history"
 
@@ -13,9 +13,9 @@ const VIEWS = [
 ] as const
 
 export default function OrdersIndexPage() {
-	const { selectedKitchenId } = useApp()
+	const { selectedStoreId } = useApp()
 	const [view, setView] = useState<View>("live")
-	const kitchenId = kitchenFilter(selectedKitchenId)
+	const storeId = storeFilter(selectedStoreId)
 
 	return (
 		<div className="space-y-6">
@@ -27,9 +27,9 @@ export default function OrdersIndexPage() {
 			/>
 
 			{view === "live" ? (
-				<OrderBoard kitchenId={kitchenId} />
+				<OrderBoard storeId={storeId} />
 			) : (
-				<OrderHistory kitchenId={kitchenId} />
+				<OrderHistory storeId={storeId} />
 			)}
 		</div>
 	)

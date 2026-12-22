@@ -4,12 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Feature\Kitchens\CreatesKitchens;
+use Tests\Feature\Stores\CreatesStores;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
-    use CreatesKitchens, RefreshDatabase;
+    use CreatesStores, RefreshDatabase;
 
     public function test_the_dashboard_page_is_served_by_the_spa(): void
     {
@@ -23,31 +23,31 @@ class DashboardTest extends TestCase
             ->assertUnauthorized();
     }
 
-    public function test_an_owner_sees_todays_orders_and_sales_for_their_kitchens(): void
+    public function test_an_owner_sees_todays_orders_and_sales_for_their_stores(): void
     {
         $owner = $this->owner();
-        $kitchen = $this->kitchenFor($owner);
+        $store = $this->storeFor($owner);
 
         Order::factory()
-            ->forKitchen($kitchen)
+            ->forStore($store)
             ->create(['number' => 1, 'total' => 300, 'status' => Order::PENDING]);
 
         Order::factory()
-            ->forKitchen($kitchen)
+            ->forStore($store)
             ->create(['number' => 2, 'total' => 200, 'status' => Order::DELIVERED]);
 
         Order::factory()
-            ->forKitchen($kitchen)
+            ->forStore($store)
             ->create(['number' => 3, 'total' => 999, 'status' => Order::CANCELLED]);
 
         Order::factory()
-            ->forKitchen($this->kitchenFor($this->owner()))
+            ->forStore($this->storeFor($this->owner()))
             ->create(['number' => 1, 'total' => 5000]);
 
         $this->actingAs($owner, 'sanctum')
             ->getJson('/api/dashboard')
             ->assertOk()
-            ->assertJsonPath('data.kitchensCount', 1)
+            ->assertJsonPath('data.storesCount', 1)
             ->assertJsonPath('data.ordersToday', 3)
             ->assertJsonPath('data.salesToday', 500)
             ->assertJsonPath('data.openOrders.pending', 1)
@@ -56,36 +56,36 @@ class DashboardTest extends TestCase
             ->assertJsonPath('data.salesByDay.6.sales', 500);
     }
 
-    public function test_one_kitchen_can_be_picked(): void
+    public function test_one_store_can_be_picked(): void
     {
         $owner = $this->owner();
-        $first = $this->kitchenFor($owner);
-        $second = $this->kitchenFor($owner);
+        $first = $this->storeFor($owner);
+        $second = $this->storeFor($owner);
 
         Order::factory()
-            ->forKitchen($first)
+            ->forStore($first)
             ->create(['number' => 1]);
 
         Order::factory()
-            ->forKitchen($second)
+            ->forStore($second)
             ->create(['number' => 1]);
 
         $this->actingAs($owner, 'sanctum')
-            ->getJson("/api/dashboard?kitchenId={$first->id}")
+            ->getJson("/api/dashboard?storeId={$first->id}")
             ->assertOk()
             ->assertJsonPath('data.ordersToday', 1);
     }
 
-    public function test_a_foreign_kitchen_id_shows_nothing(): void
+    public function test_a_foreign_store_id_shows_nothing(): void
     {
-        $foreign = $this->kitchenFor($this->owner());
+        $foreign = $this->storeFor($this->owner());
 
         Order::factory()
-            ->forKitchen($foreign)
+            ->forStore($foreign)
             ->create(['number' => 1]);
 
         $this->actingAs($this->owner(), 'sanctum')
-            ->getJson("/api/dashboard?kitchenId={$foreign->id}")
+            ->getJson("/api/dashboard?storeId={$foreign->id}")
             ->assertOk()
             ->assertJsonPath('data.ordersToday', 0);
     }
@@ -96,11 +96,11 @@ class DashboardTest extends TestCase
             ->getJson('/api/super/dashboard')
             ->assertForbidden();
 
-        $this->kitchenFor($this->owner());
+        $this->storeFor($this->owner());
 
         $this->actingAs($this->superAdmin(), 'sanctum')
             ->getJson('/api/super/dashboard')
             ->assertOk()
-            ->assertJsonPath('data.kitchensCount', 1);
+            ->assertJsonPath('data.storesCount', 1);
     }
 }

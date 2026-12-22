@@ -15,12 +15,12 @@ const sections: LegalSection[] = [
 				</p>
 				<ul>
 					<li>
-						<strong>Kitchen owners and staff:</strong> we are the data controller
+						<strong>Store owners and staff:</strong> we are the data controller
 						for your account data.
 					</li>
 					<li>
-						<strong>Customers:</strong> the Kitchen you order from is the data
-						controller for your order details. We process them on the Kitchen's
+						<strong>Customers:</strong> the Store you order from is the data
+						controller for your order details. We process them on the Store's
 						behalf, as its data processor, so it can receive and deliver your
 						order. We also act as a controller for a small part of that data where
 						we need it to keep the Service secure, prevent abuse and meet our legal
@@ -39,21 +39,21 @@ const sections: LegalSection[] = [
 					<strong>Order data (customers):</strong> your name, phone number, email
 					address (optional), house number or delivery details, notes, the items
 					you ordered, your chosen payment method (cash or M-Pesa), whether the
-					Kitchen has marked the order paid, the order's status and times, and
+					Store has marked the order paid, the order's status and times, and
 					when you accepted our Terms. You do not need an account to order, and we
-					never receive your payment or M-Pesa details because you pay the Kitchen
+					never receive your payment or M-Pesa details because you pay the Store
 					directly.
 				</p>
 				<p>
-					<strong>Account data (Kitchen owners and staff):</strong> your name,
+					<strong>Account data (Store owners and staff):</strong> your name,
 					email address, password (stored only as a secure hash), phone number,
-					gender, profile photo, the Kitchens and roles you belong to,
+					gender, profile photo, the Stores and roles you belong to,
 					notification settings, who invited you (referrals) and when you accepted
 					our Terms. If you continue with Google, we receive your name, email
 					address, profile photo and Google account ID.
 				</p>
 				<p>
-					<strong>Kitchen data:</strong> each Kitchen's name, location, phone
+					<strong>Store data:</strong> each Store's name, location, phone
 					number, description, menu, prices, delivery fee and opening status.
 				</p>
 				<p>
@@ -67,8 +67,8 @@ const sections: LegalSection[] = [
 				</p>
 				<p>
 					Please do not put more personal information in order notes than the
-					Kitchen needs. If you mention a health condition, such as an allergy, it
-					is shared with the Kitchen only so it can prepare your order.
+					Store needs. If you mention a health condition, such as an allergy, it
+					is shared with the Store only so it can prepare your order.
 				</p>
 			</>
 		),
@@ -80,15 +80,15 @@ const sections: LegalSection[] = [
 			<ul>
 				<li>
 					<strong>To take and deliver orders</strong> (performance of the contract
-					between you and the Kitchen, and of our contract with the Kitchen):
-					passing your order to the Kitchen, showing it on the Kitchen's order
+					between you and the Store, and of our contract with the Store):
+					passing your order to the Store, showing it on the Store's order
 					screens, sending you a receipt and status updates if you gave an email
 					address, and showing your order's progress on its tracking page.
 				</li>
 				<li>
-					<strong>To provide Kitchen accounts</strong> (performance of our
+					<strong>To provide Store accounts</strong> (performance of our
 					contract with you): creating and securing your account, managing
-					Kitchens, menus, staff and orders, and sending order notifications.
+					Stores, menus, staff and orders, and sending order notifications.
 				</li>
 				<li>
 					<strong>To keep the Service safe</strong> (legitimate interests):
@@ -117,7 +117,7 @@ const sections: LegalSection[] = [
 		body: (
 			<ul>
 				<li>
-					The owner and staff of the Kitchen you order from can see your full
+					The owner and staff of the Store you order from can see your full
 					order, including your name, phone number, email address and house
 					number.
 				</li>
@@ -127,7 +127,7 @@ const sections: LegalSection[] = [
 					email address.
 				</li>
 				<li>
-					A Kitchen's public page shows its name, location, phone number,
+					A Store's public page shows its name, location, phone number,
 					description and menu to anyone.
 				</li>
 			</ul>
@@ -139,7 +139,7 @@ const sections: LegalSection[] = [
 		body: (
 			<>
 				<p>
-					We do not sell personal data. Apart from the Kitchen you order from, we
+					We do not sell personal data. Apart from the Store you order from, we
 					share data only with service providers who process it for us under
 					contract, and only as needed:
 				</p>
@@ -152,7 +152,7 @@ const sections: LegalSection[] = [
 					</li>
 					<li>
 						our cloud hosting provider, which hosts the servers that run the
-						Service, including the real-time service that updates Kitchen order
+						Service, including the real-time service that updates Store order
 						screens; and
 					</li>
 					<li>Bunny Fonts, which serves the fonts used by the app.</li>
@@ -183,13 +183,13 @@ const sections: LegalSection[] = [
 		body: (
 			<ul>
 				<li>
-					Orders: for as long as the Kitchen's account is open, so the Kitchen can
-					keep its records, unless the Kitchen or the law requires them to be
-					deleted sooner. Orders are deleted when the Kitchen is deleted.
+					Orders: for as long as the Store's account is open, so the Store can
+					keep its records, unless the Store or the law requires them to be
+					deleted sooner. Orders are deleted when the Store is deleted.
 				</li>
 				<li>
 					Account data: for as long as your account is open. When you delete your
-					account we delete it, together with any Kitchens you own and their
+					account we delete it, together with any Stores you own and their
 					orders, except where we must keep something by law.
 				</li>
 				<li>
@@ -206,10 +206,10 @@ const sections: LegalSection[] = [
 		body: (
 			<p>
 				We use encryption in transit (HTTPS), hashed passwords, optional two-factor
-				authentication, role-based access so staff only see their own Kitchens,
+				authentication, role-based access so staff only see their own Stores,
 				unguessable order tracking links and monitoring to protect data. No system
 				is perfectly secure. If a breach is likely to put you at risk, we will
-				notify you, the affected Kitchens and the Office of the Data Protection
+				notify you, the affected Stores and the Office of the Data Protection
 				Commissioner as the law requires.
 			</p>
 		),
@@ -230,9 +230,9 @@ const sections: LegalSection[] = [
 					<li>withdraw consent where it is relied on.</li>
 				</ul>
 				<p>
-					Kitchen owners and staff can update most details and delete their
-					account in Settings. Customers can ask the Kitchen they ordered from, or
-					email us and we will pass the request on or help the Kitchen deal with
+					Store owners and staff can update most details and delete their
+					account in Settings. Customers can ask the Store they ordered from, or
+					email us and we will pass the request on or help the Store deal with
 					it. For anything else, email{" "}
 					<a href={`mailto:${LEGAL.privacyEmail}`}>{LEGAL.privacyEmail}</a>. We
 					will respond within the time the law requires. If you are not satisfied,
@@ -260,7 +260,7 @@ const sections: LegalSection[] = [
 					<li>session and security (XSRF) cookies;</li>
 					<li>your log in token, saved in your browser's local storage;</li>
 					<li>
-						your theme (appearance) and sidebar preferences, and which Kitchen you
+						your theme (appearance) and sidebar preferences, and which Store you
 						last selected;
 					</li>
 					<li>
@@ -287,7 +287,7 @@ const sections: LegalSection[] = [
 		title: "Children",
 		body: (
 			<p>
-				Kitchen accounts are only for people aged 18 and over. Children should only
+				Store accounts are only for people aged 18 and over. Children should only
 				order with the permission of a parent or guardian. If you believe a child
 				has given us personal data without that permission, contact us and we will
 				delete it.
@@ -314,7 +314,7 @@ export default function Privacy() {
 			intro={
 				<p>
 					This policy explains what personal data {LEGAL.appName} collects when you
-					order from a Kitchen or run one, why, who we share it with and the rights
+					order from a Store or run one, why, who we share it with and the rights
 					you have over it.
 				</p>
 			}

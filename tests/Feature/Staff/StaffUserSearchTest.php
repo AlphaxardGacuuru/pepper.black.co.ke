@@ -4,9 +4,9 @@ namespace Tests\Feature\Staff;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserKitchen;
+use App\Models\UserStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Feature\Kitchens\CreatesKitchens;
+use Tests\Feature\Stores\CreatesStores;
 use Tests\TestCase;
 
 /**
@@ -15,12 +15,12 @@ use Tests\TestCase;
  */
 class StaffUserSearchTest extends TestCase
 {
-    use CreatesKitchens, RefreshDatabase;
+    use CreatesStores, RefreshDatabase;
 
     public function test_an_owner_finds_users_with_their_email_masked(): void
     {
         $owner = $this->owner();
-        $this->kitchenFor($owner);
+        $this->storeFor($owner);
         User::factory()->create(['name' => 'Wanjiru Kamau', 'email' => 'wanjiru@gmail.com']);
         User::factory()->create(['name' => 'Otieno Odhiambo']);
 
@@ -33,7 +33,7 @@ class StaffUserSearchTest extends TestCase
             ->assertJsonMissingPath('data.0.phone');
     }
 
-    public function test_searching_needs_three_characters_and_a_kitchen(): void
+    public function test_searching_needs_three_characters_and_a_store(): void
     {
         $owner = $this->owner();
 
@@ -41,7 +41,7 @@ class StaffUserSearchTest extends TestCase
             ->getJson('/api/staff/users?search=wanj')
             ->assertForbidden();
 
-        $this->kitchenFor($owner);
+        $this->storeFor($owner);
 
         $this->actingAs($owner, 'sanctum')
             ->getJson('/api/staff/users?search=wa')
@@ -51,20 +51,20 @@ class StaffUserSearchTest extends TestCase
     public function test_an_owner_adds_an_existing_user_as_staff(): void
     {
         $owner = $this->owner();
-        $kitchen = $this->kitchenFor($owner);
+        $store = $this->storeFor($owner);
         $wanjiru = User::factory()->create(['name' => 'Wanjiru Kamau']);
 
         $this->actingAs($owner, 'sanctum')
             ->postJson('/api/staff', [
                 'userId' => $wanjiru->id,
-                'kitchenId' => $kitchen->id,
+                'storeId' => $store->id,
                 'userRoles' => [],
             ])
             ->assertOk();
 
-        $this->assertDatabaseHas(UserKitchen::class, [
+        $this->assertDatabaseHas(UserStore::class, [
             'user_id' => $wanjiru->id,
-            'kitchen_id' => $kitchen->id,
+            'store_id' => $store->id,
             'type' => 'staff',
         ]);
         $this->assertSame(1, User::query()->where('name', 'Wanjiru Kamau')->count());
@@ -72,7 +72,7 @@ class StaffUserSearchTest extends TestCase
         $this->actingAs($owner, 'sanctum')
             ->postJson('/api/staff', [
                 'userId' => $wanjiru->id,
-                'kitchenId' => $kitchen->id,
+                'storeId' => $store->id,
                 'userRoles' => [],
             ])
             ->assertUnprocessable();
@@ -81,7 +81,7 @@ class StaffUserSearchTest extends TestCase
     public function test_an_owner_cannot_make_staff_a_super_admin(): void
     {
         $owner = $this->owner();
-        $kitchen = $this->kitchenFor($owner);
+        $store = $this->storeFor($owner);
         $wanjiru = User::factory()->create();
         $superAdmin = Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
         $cook = Role::create(['name' => 'Cook', 'guard_name' => 'web']);
@@ -89,7 +89,7 @@ class StaffUserSearchTest extends TestCase
         $this->actingAs($owner, 'sanctum')
             ->postJson('/api/staff', [
                 'userId' => $wanjiru->id,
-                'kitchenId' => $kitchen->id,
+                'storeId' => $store->id,
                 'userRoles' => [$superAdmin->uuid],
             ])
             ->assertUnprocessable()
@@ -98,7 +98,7 @@ class StaffUserSearchTest extends TestCase
         $this->actingAs($owner, 'sanctum')
             ->postJson('/api/staff', [
                 'userId' => $wanjiru->id,
-                'kitchenId' => $kitchen->id,
+                'storeId' => $store->id,
                 'userRoles' => [$cook->uuid],
             ])
             ->assertOk();

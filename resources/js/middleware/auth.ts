@@ -117,7 +117,7 @@ export async function getHomeHref(): Promise<string> {
 type SuperAdminRoleEntry = {
 	name?: unknown
 	roleNames?: unknown
-	kitchenId?: unknown
+	storeId?: unknown
 }
 
 type SuperAdminAuthShape = {
@@ -140,12 +140,12 @@ const ADMIN_EMAIL =
 	(import.meta.env.VITE_ADMIN_EMAIL as string | undefined) ??
 	"al@pepper.black.co.ke"
 
-/** Role "Super Admin" (global or per kitchen) or the admin email. */
-/** Owns a kitchen or works in one, so the admin portal is theirs too. */
-export function managesAKitchen(
+/** Role "Super Admin" (global or per store) or the admin email. */
+/** Owns a store or works in one, so the admin portal is theirs too. */
+export function managesAStore(
 	auth: Record<string, unknown> | null | undefined
 ): boolean {
-	return [auth?.kitchenIds, auth?.assignedKitchenIds].some(
+	return [auth?.storeIds, auth?.assignedStoreIds].some(
 		(ids) => Array.isArray(ids) && ids.length > 0
 	)
 }
@@ -180,9 +180,9 @@ export function isSuperAdmin(
 				return true
 			}
 
-			// Only the account's own roles count, never a role on a kitchen.
+			// Only the account's own roles count, never a role on a store.
 			if (
-				typedRole.kitchenId === undefined &&
+				typedRole.storeId === undefined &&
 				Array.isArray(typedRole.roleNames)
 			) {
 				return typedRole.roleNames.includes("Super Admin")

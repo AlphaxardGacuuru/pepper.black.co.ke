@@ -5,9 +5,9 @@ namespace App\Http\Services;
 use App\Events\OrderCreatedEvent;
 use App\Events\OrderStatusUpdatedEvent;
 use App\Http\Resources\OrderResource;
-use App\Models\Kitchen;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 class OrderService extends Service
 {
     /**
-     * Orders on the kitchens the user manages, newest first, filtered by
-     * `kitchenId`, `status` ("open" for everything still to do, or a
+     * Orders on the stores the user manages, newest first, filtered by
+     * `storeId`, `status` ("open" for everything still to do, or a
      * comma separated list), `search` (customer, phone, house or number),
      * `date` (Y-m-d, when placed) and `deliveredOn` (Y-m-d, when
      * delivered). Each order comes with who handled each step.
@@ -31,10 +31,10 @@ class OrderService extends Service
 
         $orders = Order::query()
             ->accessibleBy($request->user())
-            ->with(["orderItems", "kitchen:id,name", ...Order::STEP_USERS])
+            ->with(["orderItems", "store:id,name", ...Order::STEP_USERS])
             ->when(
-                $request->filled("kitchenId") && $request->input("kitchenId") !== "All",
-                fn (Builder $query) => $query->where("kitchen_id", $request->input("kitchenId"))
+                $request->filled("storeId") && $request->input("storeId") !== "All",
+                fn (Builder $query) => $query->where("store_id", $request->input("storeId"))
             )
             ->when(
                 $statuses->contains("open"),
@@ -70,9 +70,9 @@ class OrderService extends Service
     /**
      * Move the order to the next status (the request has checked the
      * move is allowed), stamp the step with when and by whom, and tell the
-     * customer and the kitchen's screens.
+     * customer and the store's screens.
      * Delivered orders paid in cash or M-Pesa count as paid unless the
-     * kitchen already marked them.
+     * store already marked them.
      *
      * @return array{0: bool, 1: string, 2: Order}
      */
@@ -121,9 +121,9 @@ class OrderService extends Service
     /**
      * Place a customer's order: copy each item's name (with its
      * subcategory, MenuItem::orderName()) and price from the
-     * menu, add the kitchen's delivery fee (delivery only, not pickup) and
-     * the platform's service fee, and number it after the kitchen's last
-     * order. The request has checked the kitchen is open
+     * menu, add the store's delivery fee (delivery only, not pickup) and
+     * the platform's service fee, and number it after the store's last
+     * order. The request has checked the store is open
      * and every item is on its menu and available. The order is linked to
      * the customer so it shows in their customer portal.
      *
@@ -132,12 +132,12 @@ class OrderService extends Service
      *
      * @param  array{customerPhone?: ?string, fulfilment: string, houseNumber?: string, notes?: ?string, paymentMethod: string, items: array<int, array{menuItemId: string, quantity: int}>}  $data
      */
-    public function place(Kitchen $kitchen, array $data, User $customer): Order
+    public function place(Store $store, array $data, User $customer): Order
     {
-        $order = DB::transaction(function() use ($kitchen, $data, $customer): Order {
+        $order = DB::transaction(function() use ($store, $data, $customer): Order {
             $menuItems = MenuItem::query()
                 ->with("menuCategory:id,parent_id,name")
-                ->where("kitchen_id", $kitchen->id)
+                ->where("store_id", $store->id)
                 ->whereIn("id", collect($data["items"])->pluck("menuItemId"))
                 ->get()
                 ->keyBy("id");
@@ -151,15 +151,15 @@ class OrderService extends Service
                     "subtotal" => round($menuItems[$item["menuItemId"]]->price * $item["quantity"], 2),
                 ]);
 
-            // Lock the kitchen's orders so two customers ordering at once
+            // Lock the store's orders so two customers ordering at once
             // don't get the same number.
             $lastNumber = Order::query()
-                ->where("kitchen_id", $kitchen->id)
+                ->where("store_id", $store->id)
                 ->lockForUpdate()
                 ->max("number");
 
             $order = new Order;
-            $order->kitchen_id = $kitchen->id;
+            $order->store_id = $store->id;
             $order->user_id = $customer->id;
             $order->number = ($lastNumber ?? 0) + 1;
             $order->customer_name = $customer->name;
@@ -171,7 +171,7 @@ class OrderService extends Service
             $order->payment_method = $data["paymentMethod"];
             $order->status = Order::PENDING;
             $order->subtotal = round($lines->sum("subtotal"), 2);
-            $order->delivery_fee = $order->fulfilment === Order::DELIVERY ? (float) $kitchen->delivery_fee : 0;
+            $order->delivery_fee = $order->fulfilment === Order::DELIVERY ? (float) $store->delivery_fee : 0;
             $order->service_fee = Order::serviceFeeFor($order->subtotal);
             $order->total = round($order->subtotal + $order->delivery_fee + $order->service_fee, 2);
             // Placed under the terms the customer agreed to on sign up (or
@@ -203,6 +203,6 @@ class OrderService extends Service
 
         OrderCreatedEvent::dispatch($order);
 
-        return $order->load(["orderItems", "kitchen"]);
+        return $order->load(["orderItems", "store"]);
     }
 }

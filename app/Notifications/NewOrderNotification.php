@@ -12,7 +12,7 @@ use Illuminate\Notifications\Notification;
 use NotificationChannels\WebPush\WebPushMessage;
 
 /**
- * Tells a kitchen's owner and staff a customer placed an order. The email
+ * Tells a store's owner and staff a customer placed an order. The email
  * is optional (the "new order" category); in-app and push always go out.
  */
 class NewOrderNotification extends Notification implements ShouldQueue
@@ -39,7 +39,7 @@ class NewOrderNotification extends Notification implements ShouldQueue
         return str($this->order->customer_name)
             ->append($this->order->isPickup() ? " (pickup)" : " (house " . $this->order->house_number . ")", " ordered KES ")
             ->append(number_format($this->order->total))
-            ->append(" from ", $this->order->kitchen->name, ".")
+            ->append(" from ", $this->order->store->name, ".")
             ->toString();
     }
 

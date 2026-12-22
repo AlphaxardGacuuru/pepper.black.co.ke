@@ -6,7 +6,7 @@ use App\Models\Order;
 use App\Models\User;
 
 /**
- * Whoever manages the order's kitchen works through its orders. The Super
+ * Whoever manages the order's store works through its orders. The Super
  * Admin may do anything.
  */
 class OrderPolicy
@@ -18,11 +18,11 @@ class OrderPolicy
 
     public function view(User $user, Order $order): bool
     {
-        return $order->kitchen->isManagedBy($user);
+        return $order->store->isManagedBy($user);
     }
 
     public function update(User $user, Order $order): bool
     {
-        return $order->kitchen->isManagedBy($user);
+        return $order->store->isManagedBy($user);
     }
 }

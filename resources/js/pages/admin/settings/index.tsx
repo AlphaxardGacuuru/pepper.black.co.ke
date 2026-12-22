@@ -50,7 +50,7 @@ const sections: SettingsSection[] = [
 	},
 	{
 		title: "Referrals",
-		description: "Your referral link and the kitchens you invited.",
+		description: "Your referral link and the stores you invited.",
 		href: "/settings/referrals",
 		icon: UserPlus,
 	},

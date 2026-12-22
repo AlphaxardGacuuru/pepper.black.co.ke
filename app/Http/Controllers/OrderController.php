@@ -12,8 +12,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * The kitchen's side of orders: the queue, and moving orders along.
- * Customers place orders through PublicKitchenController.
+ * The store's side of orders: the queue, and moving orders along.
+ * Customers place orders through PublicStoreController.
  */
 class OrderController extends Controller
 {
@@ -35,7 +35,7 @@ class OrderController extends Controller
     public function show(string $id): OrderResource
     {
         $order = Order::query()
-            ->with(["orderItems", "kitchen", ...Order::STEP_USERS])
+            ->with(["orderItems", "store", ...Order::STEP_USERS])
             ->findOrFail($id);
 
         Gate::authorize("view", $order);

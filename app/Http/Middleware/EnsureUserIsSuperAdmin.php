@@ -10,7 +10,7 @@ class EnsureUserIsSuperAdmin
 {
     /**
      * Platform-only endpoints (all users, roles, settings, referrals,
-     * ...) are for the platform owner, not kitchen owners or their staff.
+     * ...) are for the platform owner, not store owners or their staff.
      */
     public function handle(Request $request, Closure $next): Response
     {

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Link } from "@/components/ui/link"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import type { FieldErrors } from "@/queries/kitchens"
+import type { FieldErrors } from "@/queries/stores"
 import {
 	groupPermissions,
 	type Role,

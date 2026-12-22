@@ -6,7 +6,7 @@ use App\Models\MenuCategory;
 use App\Models\User;
 
 /**
- * Whoever manages the category's kitchen manages it. The Super Admin may
+ * Whoever manages the category's store manages it. The Super Admin may
  * do anything.
  */
 class MenuCategoryPolicy
@@ -18,11 +18,11 @@ class MenuCategoryPolicy
 
     public function update(User $user, MenuCategory $menuCategory): bool
     {
-        return $menuCategory->kitchen->isManagedBy($user);
+        return $menuCategory->store->isManagedBy($user);
     }
 
     public function delete(User $user, MenuCategory $menuCategory): bool
     {
-        return $menuCategory->kitchen->isManagedBy($user);
+        return $menuCategory->store->isManagedBy($user);
     }
 }

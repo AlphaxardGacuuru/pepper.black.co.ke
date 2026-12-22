@@ -1,4 +1,4 @@
-/** The days a kitchen's hours are keyed by, Monday first. */
+/** The days a store's hours are keyed by, Monday first. */
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const
 
 export type Day = (typeof DAYS)[number]
@@ -19,7 +19,7 @@ export type DayHours = { open: string; close: string }
 /** Each day's hours, or null for a day off. */
 export type OpeningHours = Record<Day, DayHours | null>
 
-/** What a kitchen starts with when its owner turns hours on. */
+/** What a store starts with when its owner turns hours on. */
 export const DEFAULT_HOURS: OpeningHours = {
 	mon: { open: "08:00", close: "20:00" },
 	tue: { open: "08:00", close: "20:00" },

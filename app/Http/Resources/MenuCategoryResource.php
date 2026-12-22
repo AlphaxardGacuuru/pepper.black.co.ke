@@ -18,7 +18,7 @@ class MenuCategoryResource extends JsonResource
     {
         return [
             "id" => $this->id,
-            "kitchenId" => $this->kitchen_id,
+            "storeId" => $this->store_id,
             "parentId" => $this->parent_id,
             "name" => $this->name,
             "position" => (int) $this->position,

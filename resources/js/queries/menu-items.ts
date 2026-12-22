@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
-import type { MutationResponse, Paginated } from "@/queries/kitchens"
+import type { MutationResponse, Paginated } from "@/queries/stores"
 
 export type MenuItem = {
 	id: string
-	kitchenId: string
-	kitchenName?: string | null
+	storeId: string
+	storeName?: string | null
 	menuCategoryId: string | null
 	category: string | null
 	name: string
@@ -24,7 +24,7 @@ export type ImageCredit = { name: string; url: string }
 
 export type MenuCategory = {
 	id: string
-	kitchenId: string
+	storeId: string
 	/** The category it sits under, for a subcategory (one level deep). */
 	parentId: string | null
 	name: string
@@ -35,14 +35,14 @@ export type MenuCategory = {
 	subcategories?: MenuCategory[]
 }
 
-/** A kitchen's whole menu, as the owner arranged it. */
+/** A store's whole menu, as the owner arranged it. */
 export type Menu = {
 	categories: MenuCategory[]
 	uncategorised: MenuItem[]
 }
 
 export type MenuItemListParams = {
-	kitchenId?: string
+	storeId?: string
 	search?: string
 	page?: number
 	perPage?: number
@@ -51,7 +51,7 @@ export type MenuItemListParams = {
 /** Every menu query starts with this, so any change refreshes them all. */
 const MENU_KEY = "menu-items"
 
-const menuKey = (kitchenId: string | undefined) => [MENU_KEY, "menu", kitchenId]
+const menuKey = (storeId: string | undefined) => [MENU_KEY, "menu", storeId]
 
 export function useMenuItems(params: MenuItemListParams) {
 	return useQuery({
@@ -67,26 +67,26 @@ export function useMenuItems(params: MenuItemListParams) {
 	})
 }
 
-export function useMenu(kitchenId: string | undefined) {
+export function useMenu(storeId: string | undefined) {
 	return useQuery({
-		queryKey: menuKey(kitchenId),
+		queryKey: menuKey(storeId),
 		queryFn: () =>
 			Axios.get<{ data: MenuCategory[]; uncategorised: MenuItem[] }>(
 				"api/menu-categories",
-				{ params: { kitchenId } }
+				{ params: { storeId } }
 			).then(
 				(res): Menu => ({
 					categories: res.data.data,
 					uncategorised: res.data.uncategorised,
 				})
 			),
-		enabled: !!kitchenId,
+		enabled: !!storeId,
 	})
 }
 
 /** The body the add and edit forms send. */
 export type MenuItemPayload = {
-	kitchenId: string
+	storeId: string
 	name: string
 	/** A category or subcategory, or null for none. */
 	menuCategoryId: string | null
@@ -157,7 +157,7 @@ export function useCreateMenuCategory() {
 
 	return useMutation({
 		mutationFn: (payload: {
-			kitchenId: string
+			storeId: string
 			name: string
 			parentId?: string | null
 		}) =>
@@ -213,30 +213,30 @@ export type MenuReorder =
  * Saves a drag. The menu shows its new order straight away and goes back
  * if the save fails.
  */
-export function useReorderMenu(kitchenId: string | undefined) {
+export function useReorderMenu(storeId: string | undefined) {
 	const queryClient = useQueryClient()
 
 	return useMutation({
 		mutationFn: ({ change }: { change: MenuReorder; menu: Menu }) =>
 			change.type === "categories"
 				? Axios.put("api/menu-categories/reorder", {
-						kitchenId,
+						storeId,
 						ids: change.ids,
 					})
 				: Axios.put("api/menu-items/reorder", {
-						kitchenId,
+						storeId,
 						menuCategoryId: change.menuCategoryId,
 						ids: change.ids,
 					}),
 		onMutate: async ({ menu }) => {
-			await queryClient.cancelQueries({ queryKey: menuKey(kitchenId) })
-			const previous = queryClient.getQueryData<Menu>(menuKey(kitchenId))
-			queryClient.setQueryData(menuKey(kitchenId), menu)
+			await queryClient.cancelQueries({ queryKey: menuKey(storeId) })
+			const previous = queryClient.getQueryData<Menu>(menuKey(storeId))
+			queryClient.setQueryData(menuKey(storeId), menu)
 
 			return { previous }
 		},
 		onError: (_error, _variables, context) =>
-			queryClient.setQueryData(menuKey(kitchenId), context?.previous),
+			queryClient.setQueryData(menuKey(storeId), context?.previous),
 		onSettled: () => queryClient.invalidateQueries({ queryKey: [MENU_KEY] }),
 	})
 }

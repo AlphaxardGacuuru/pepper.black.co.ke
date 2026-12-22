@@ -1,13 +1,13 @@
 import { useCallback, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ClipboardList } from "lucide-react"
-import KitchenOrderListener from "@/components/orders/KitchenOrderListener"
+import StoreOrderListener from "@/components/orders/StoreOrderListener"
 import OrderCard from "@/components/orders/OrderCard"
 import OrderDetailsSheet from "@/components/orders/OrderDetailsSheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { playChime } from "@/lib/chime"
 import toast from "@/lib/toast"
-import { useKitchenOptions } from "@/queries/kitchens"
+import { useStoreOptions } from "@/queries/stores"
 import {
 	OPEN_STATUSES,
 	ORDER_STATUS_LABELS,
@@ -27,19 +27,19 @@ const COLUMN_LABELS: Partial<Record<OrderStatus, string>> = {
 
 /**
  * The live queue: new, preparing and on-the-way orders in columns, and
- * today's delivered ones. New orders arrive over the kitchen's channel with
+ * today's delivered ones. New orders arrive over the store's channel with
  * a chime; the lists also refresh every 30 seconds in case the connection
  * drops. Clicking an order shows who did what to it.
  */
-export default function OrderBoard({ kitchenId }: { kitchenId?: string }) {
+export default function OrderBoard({ storeId }: { storeId?: string }) {
 	const queryClient = useQueryClient()
-	const { data: kitchens = [] } = useKitchenOptions()
+	const { data: stores = [] } = useStoreOptions()
 	const { data: orders, isLoading } = useOrders(
-		{ kitchenId, status: "open", perPage: 100 },
+		{ storeId, status: "open", perPage: 100 },
 		{ refetchInterval: 30 * 1000 }
 	)
 	const { data: delivered, isLoading: isLoadingDelivered } = useOrders(
-		{ kitchenId, deliveredOn: today(), perPage: 100 },
+		{ storeId, deliveredOn: today(), perPage: 100 },
 		{ refetchInterval: 30 * 1000 }
 	)
 	const [openOrderId, setOpenOrderId] = useState<string | null>(null)
@@ -69,16 +69,16 @@ export default function OrderBoard({ kitchenId }: { kitchenId?: string }) {
 		[refresh]
 	)
 
-	const listenTo = kitchenId
-		? kitchens.filter((kitchen) => kitchen.id === kitchenId)
-		: kitchens
+	const listenTo = storeId
+		? stores.filter((store) => store.id === storeId)
+		: stores
 
 	return (
 		<>
-			{listenTo.map((kitchen) => (
-				<KitchenOrderListener
-					key={kitchen.id}
-					kitchenId={kitchen.id}
+			{listenTo.map((store) => (
+				<StoreOrderListener
+					key={store.id}
+					storeId={store.id}
 					onCreated={onCreated}
 					onUpdated={refresh}
 				/>
@@ -125,7 +125,7 @@ export default function OrderBoard({ kitchenId }: { kitchenId?: string }) {
 										<OrderCard
 											key={order.id}
 											order={order}
-											showKitchen={!kitchenId && kitchens.length > 1}
+											showStore={!storeId && stores.length > 1}
 											onOpen={(order: Order) => setOpenOrderId(order.id)}
 										/>
 									))

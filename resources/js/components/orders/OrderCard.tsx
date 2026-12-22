@@ -1,13 +1,20 @@
-import { Clock, Home, MessageSquare, Phone, Store, UserRound } from "lucide-react"
-import { kes } from "@/components/kitchens/amounts"
+import {
+	Clock,
+	Home,
+	MessageSquare,
+	Phone,
+	Store,
+	UserRound,
+} from "lucide-react"
+import { kes } from "@/components/stores/amounts"
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge"
-import ConfirmButton from "@/components/kitchens/ConfirmButton"
+import ConfirmButton from "@/components/stores/ConfirmButton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 import {
 	PAYMENT_METHOD_LABELS,
 	handlingLabel,
@@ -20,7 +27,8 @@ import {
 } from "@/queries/orders"
 
 /** Clicks on the card's own controls (and their dialogs) don't open it. */
-const keepClickInside = (event: { stopPropagation: () => void }) => event.stopPropagation()
+const keepClickInside = (event: { stopPropagation: () => void }) =>
+	event.stopPropagation()
 
 /**
  * One order on the board: who, where, what, who's handling it and the next
@@ -28,11 +36,11 @@ const keepClickInside = (event: { stopPropagation: () => void }) => event.stopPr
  */
 export default function OrderCard({
 	order,
-	showKitchen = false,
+	showStore = false,
 	onOpen,
 }: {
 	order: Order
-	showKitchen?: boolean
+	showStore?: boolean
 	onOpen?: (order: Order) => void
 }) {
 	const updateOrder = useUpdateOrder()
@@ -72,7 +80,10 @@ export default function OrderCard({
 			aria-label={`Open ${order.reference}`}
 			onClick={() => onOpen?.(order)}
 			onKeyDown={(event) => {
-				if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+				if (
+					event.target === event.currentTarget &&
+					(event.key === "Enter" || event.key === " ")
+				) {
 					event.preventDefault()
 					onOpen?.(order)
 				}
@@ -84,7 +95,7 @@ export default function OrderCard({
 						<p className="flex items-center gap-1 text-xs text-muted-foreground">
 							<Clock className="size-3" />
 							{orderTime(order.createdAt)}
-							{showKitchen && order.kitchenName && ` · ${order.kitchenName}`}
+							{showStore && order.storeName && ` · ${order.storeName}`}
 						</p>
 					</div>
 					<OrderStatusBadge
@@ -146,7 +157,8 @@ export default function OrderCard({
 						disabled={updateOrder.isPending}
 						title={order.isPaid ? "Mark not paid" : "Mark paid"}>
 						<Badge variant={order.isPaid ? "default" : "outline"}>
-							{PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}
+							{PAYMENT_METHOD_LABELS[order.paymentMethod] ??
+								order.paymentMethod}
 							{order.isPaid ? " · Paid" : " · Not paid"}
 						</Badge>
 					</button>

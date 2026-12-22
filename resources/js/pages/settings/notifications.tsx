@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Head } from "@/lib/spa"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 import {
 	type NotificationCategory,
 	type NotificationChannel,
@@ -62,7 +62,7 @@ function CategoryRow({ category }: { category: NotificationCategory }) {
 
 /**
  * Push for this device, then where each notification arrives. Someone who
- * runs or works in a kitchen sees the kitchen ones; everyone else the
+ * runs or works in a store sees the store ones; everyone else the
  * customer ones.
  */
 export default function Notifications() {

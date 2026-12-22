@@ -55,7 +55,7 @@ export default function GetApp() {
 						Get Black Pepper on your device
 					</h1>
 					<p className="mx-auto mt-4 max-w-lg text-base leading-7 text-secondary-foreground/75">
-						Install the app to hear about new orders and run your kitchen,
+						Install the app to hear about new orders and run your store,
 						wherever you are.
 					</p>
 

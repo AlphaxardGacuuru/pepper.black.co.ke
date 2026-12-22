@@ -4,9 +4,9 @@ namespace App\Http\Services;
 
 use App\Http\Resources\MenuCategoryResource;
 use App\Http\Resources\MenuItemResource;
-use App\Models\Kitchen;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Models\Store;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -14,13 +14,13 @@ use Illuminate\Support\Facades\DB;
 class MenuCategoryService extends Service
 {
     /**
-     * A kitchen's whole menu as the owner arranged it: its categories in
+     * A store's whole menu as the owner arranged it: its categories in
      * order with their items and subcategories, then the items without a
      * category.
      */
-    public function index(Kitchen $kitchen): AnonymousResourceCollection
+    public function index(Store $store): AnonymousResourceCollection
     {
-        $categories = $kitchen
+        $categories = $store
             ->menuCategories()
             ->topLevel()
             ->with([
@@ -29,7 +29,7 @@ class MenuCategoryService extends Service
             ])
             ->get();
 
-        $uncategorised = $kitchen
+        $uncategorised = $store
             ->menuItems()
             ->whereNull("menu_category_id")
             ->orderBy("position")
@@ -42,9 +42,9 @@ class MenuCategoryService extends Service
     /**
      * @return array{0: bool, 1: string, 2: MenuCategory}
      */
-    public function store(Kitchen $kitchen, string $name, ?MenuCategory $parent = null): array
+    public function store(Store $store, string $name, ?MenuCategory $parent = null): array
     {
-        $menuCategory = $this->resolve($kitchen, $name, $parent);
+        $menuCategory = $this->resolve($store, $name, $parent);
 
         return [true, $menuCategory->name . " Added to the Menu", $menuCategory];
     }
@@ -78,7 +78,7 @@ class MenuCategoryService extends Service
     {
         $deleted = DB::transaction(function() use ($menuCategory): bool {
             $next = $menuCategory
-                ->kitchen
+                ->store
                 ->menuItems()
                 ->whereNull("menu_category_id")
                 ->max("position") + 1;
@@ -103,26 +103,26 @@ class MenuCategoryService extends Service
     }
 
     /**
-     * Put the kitchen's categories in the given order.
+     * Put the store's categories in the given order.
      *
      * @param  array<int, string>  $ids
      */
-    public function reorder(Kitchen $kitchen, array $ids): void
+    public function reorder(Store $store, array $ids): void
     {
         DB::transaction(fn () => collect($ids)
             ->values()
-            ->each(fn (string $id, int $position) => $kitchen
+            ->each(fn (string $id, int $position) => $store
                 ->menuCategories()
                 ->whereKey($id)
                 ->update(["position" => $position])));
     }
 
     /**
-     * The category with this name, whatever its case, among the kitchen's
+     * The category with this name, whatever its case, among the store's
      * top-level categories (or the parent's subcategories), or a new one at
      * the end of them.
      */
-    public function resolve(Kitchen $kitchen, ?string $name, ?MenuCategory $parent = null): ?MenuCategory
+    public function resolve(Store $store, ?string $name, ?MenuCategory $parent = null): ?MenuCategory
     {
         $name = self::clean($name);
 
@@ -131,14 +131,14 @@ class MenuCategoryService extends Service
         }
 
         $siblings = fn () => MenuCategory::query()
-            ->where("kitchen_id", $kitchen->id)
+            ->where("store_id", $store->id)
             ->where("parent_id", $parent?->id);
 
         return $siblings()
             ->whereRaw("LOWER(name) = ?", [mb_strtolower($name)])
             ->first() ?? MenuCategory::query()
             ->forceCreate([
-                "kitchen_id" => $kitchen->id,
+                "store_id" => $store->id,
                 "parent_id" => $parent?->id,
                 "name" => $name,
                 "position" => $siblings()->max("position") + 1,

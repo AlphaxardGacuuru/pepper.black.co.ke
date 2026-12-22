@@ -1,8 +1,8 @@
 import { useState } from "react"
 import type { KeyboardEvent } from "react"
-import { formatAmount, kes, rawAmount } from "@/components/kitchens/amounts"
+import { formatAmount, kes, rawAmount } from "@/components/stores/amounts"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 import { useUpdateMenuItem, type MenuItem } from "@/queries/menu-items"
 
 /**

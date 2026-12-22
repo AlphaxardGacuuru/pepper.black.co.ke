@@ -50,7 +50,7 @@ class Order extends Model
     ];
 
     /**
-     * Orders the kitchen still has to deal with.
+     * Orders the store still has to deal with.
      *
      * @var array<int, string>
      */
@@ -69,7 +69,7 @@ class Order extends Model
 
     /**
      * How the customer gets the order: brought to their house, or collected
-     * from the kitchen. Each kitchen offers one or both (Kitchen::fulfilments()).
+     * from the store. Each store offers one or both (Store::fulfilments()).
      *
      * @var array<int, string>
      */
@@ -103,7 +103,7 @@ class Order extends Model
     ];
 
     /**
-     * The staff on each step, loaded with every order the kitchen sees.
+     * The staff on each step, loaded with every order the store sees.
      *
      * @var array<int, string>
      */
@@ -157,7 +157,7 @@ class Order extends Model
     }
 
     /**
-     * Collected from the kitchen rather than delivered.
+     * Collected from the store rather than delivered.
      */
     public function isPickup(): bool
     {
@@ -168,9 +168,9 @@ class Order extends Model
      * Relationships
      */
 
-    public function kitchen()
+    public function store()
     {
-        return $this->belongsTo(Kitchen::class);
+        return $this->belongsTo(Store::class);
     }
 
     public function orderItems()
@@ -213,16 +213,16 @@ class Order extends Model
      */
 
     /**
-     * Orders on the kitchens the user owns or is staff on (every order for
+     * Orders on the stores the user owns or is staff on (every order for
      * the Super Admin).
      *
      * @param  Builder<Order>  $query
      */
     public function scopeAccessibleBy(Builder $query, User $user): void
     {
-        $query->whereIn("orders.kitchen_id", Kitchen::query()
+        $query->whereIn("orders.store_id", Store::query()
             ->accessibleBy($user)
-            ->select("kitchens.id"));
+            ->select("stores.id"));
     }
 
     /**
@@ -302,7 +302,7 @@ class Order extends Model
     }
 
     /**
-     * "#0007": the kitchen's own running number.
+     * "#0007": the store's own running number.
      */
     public function reference(): string
     {

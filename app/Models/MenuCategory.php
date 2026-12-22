@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A heading on a kitchen's menu (Meals, Snacks, Drinks), or a subcategory
+ * A heading on a store's menu (Meals, Snacks, Drinks), or a subcategory
  * under one (Main course → Rice), one level deep. Switching one off hides
  * every item in it, and in its subcategories.
  */
@@ -35,9 +35,9 @@ class MenuCategory extends Model
      * Relationships
      */
 
-    public function kitchen()
+    public function store()
     {
-        return $this->belongsTo(Kitchen::class);
+        return $this->belongsTo(Store::class);
     }
 
     public function menuItems()
@@ -62,16 +62,16 @@ class MenuCategory extends Model
      */
 
     /**
-     * Categories on the kitchens the user owns or is staff on (every
+     * Categories on the stores the user owns or is staff on (every
      * category for the Super Admin).
      *
      * @param  Builder<MenuCategory>  $query
      */
     public function scopeAccessibleBy(Builder $query, User $user): void
     {
-        $query->whereIn("menu_categories.kitchen_id", Kitchen::query()
+        $query->whereIn("menu_categories.store_id", Store::query()
             ->accessibleBy($user)
-            ->select("kitchens.id"));
+            ->select("stores.id"));
     }
 
     /**

@@ -14,12 +14,12 @@ export default function InviteStaffButton() {
 
 	const invite = async () => {
 		const url = `${window.location.origin}/register?ref=${auth?.id ?? ""}`
-		const text = `Hi! I'd like you to help run my kitchen on Black Pepper. Sign up here and send me the email you used, so I can add you as staff: ${url}`
+		const text = `Hi! I'd like you to help run my store on Black Pepper. Sign up here and send me the email you used, so I can add you as staff: ${url}`
 
 		if (navigator.share) {
 			try {
 				await navigator.share({
-					title: "Join my kitchen on Black Pepper",
+					title: "Join my store on Black Pepper",
 					text,
 				})
 			} catch {

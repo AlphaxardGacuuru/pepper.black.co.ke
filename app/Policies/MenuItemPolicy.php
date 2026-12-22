@@ -6,7 +6,7 @@ use App\Models\MenuItem;
 use App\Models\User;
 
 /**
- * Whoever manages the item's kitchen manages its menu. The Super Admin may
+ * Whoever manages the item's store manages its menu. The Super Admin may
  * do anything.
  */
 class MenuItemPolicy
@@ -18,16 +18,16 @@ class MenuItemPolicy
 
     public function view(User $user, MenuItem $menuItem): bool
     {
-        return $menuItem->kitchen->isManagedBy($user);
+        return $menuItem->store->isManagedBy($user);
     }
 
     public function update(User $user, MenuItem $menuItem): bool
     {
-        return $menuItem->kitchen->isManagedBy($user);
+        return $menuItem->store->isManagedBy($user);
     }
 
     public function delete(User $user, MenuItem $menuItem): bool
     {
-        return $menuItem->kitchen->isManagedBy($user);
+        return $menuItem->store->isManagedBy($user);
     }
 }

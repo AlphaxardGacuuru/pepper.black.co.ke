@@ -36,11 +36,11 @@ class OrderPlacedNotification extends Notification implements ShouldQueue
                 fn (MailMessage $message, OrderItem $item) => $message
                     ->line("{$item->quantity} × {$item->name}: KES " . number_format($item->subtotal)),
                 (new MailMessage)
-                    ->subject("Your order " . $this->order->reference() . " from " . $this->order->kitchen->name)
+                    ->subject("Your order " . $this->order->reference() . " from " . $this->order->store->name)
                     ->greeting("Thanks " . $this->order->customer_name . ",")
                     ->line($this->order->isPickup()
-                        ? $this->order->kitchen->name . " has your order. Collect it from them at " . $this->order->kitchen->location . "."
-                        : $this->order->kitchen->name . " has your order and will deliver it to house " . $this->order->house_number . ".")
+                        ? $this->order->store->name . " has your order. Collect it from them at " . $this->order->store->location . "."
+                        : $this->order->store->name . " has your order and will deliver it to house " . $this->order->house_number . ".")
             )
             ->when(
                 $this->order->delivery_fee > 0,

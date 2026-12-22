@@ -5,7 +5,7 @@ namespace Tests\Feature\Notifications;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
-use Tests\Feature\Kitchens\CreatesKitchens;
+use Tests\Feature\Stores\CreatesStores;
 use Tests\TestCase;
 
 /**
@@ -14,7 +14,7 @@ use Tests\TestCase;
  */
 class NotificationPreferencesTest extends TestCase
 {
-    use CreatesKitchens, RefreshDatabase;
+    use CreatesStores, RefreshDatabase;
 
     public function test_guests_cannot_see_or_change_preferences(): void
     {
@@ -35,10 +35,10 @@ class NotificationPreferencesTest extends TestCase
             ->assertJsonPath('email', 'wanjiru@example.com');
     }
 
-    public function test_kitchen_staff_see_the_kitchen_categories(): void
+    public function test_store_staff_see_the_store_categories(): void
     {
         $owner = $this->owner();
-        $this->kitchenFor($owner);
+        $this->storeFor($owner);
 
         Sanctum::actingAs($owner);
 

@@ -43,7 +43,7 @@ function ReferralLink({ link }: { link: string }) {
 		try {
 			await navigator.share({
 				title: "Black Pepper",
-				text: "I take food orders for my kitchen on Black Pepper. Sign up with my link:",
+				text: "I take food orders for my store on Black Pepper. Sign up with my link:",
 				url: link,
 			})
 		} catch {
@@ -163,8 +163,8 @@ export default function Referrals() {
 			<div className="space-y-6">
 				<Heading
 					variant="small"
-					title="Invite other kitchens"
-					description="Know someone who sells food from their kitchen or kiosk? Share your link so they can take orders on Black Pepper too."
+					title="Invite other stores"
+					description="Know someone who sells food from their store or kiosk? Share your link so they can take orders on Black Pepper too."
 				/>
 
 				{isLoading && (
@@ -196,7 +196,7 @@ export default function Referrals() {
 								Anyone who signs up through your link is linked to you for good.
 							</li>
 							<li>
-								You can see below who joined and who has set up their kitchen.
+								You can see below who joined and who has set up their store.
 							</li>
 						</ul>
 					</>
@@ -232,8 +232,8 @@ export default function Referrals() {
 											Joined {formatDate(referral.createdAt)}
 										</p>
 									</div>
-									<Badge variant={referral.hasKitchen ? "default" : "outline"}>
-										{referral.hasKitchen ? "Kitchen set up" : "No kitchen yet"}
+									<Badge variant={referral.hasStore ? "default" : "outline"}>
+										{referral.hasStore ? "Store set up" : "No store yet"}
 									</Badge>
 								</li>
 							))}

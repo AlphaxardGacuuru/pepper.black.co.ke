@@ -2,27 +2,27 @@
 
 namespace App\Http\Requests\MenuItems;
 
-use App\Models\Kitchen;
+use App\Models\Store;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMenuItemRequest extends FormRequest
 {
     /**
-     * Only someone managing the kitchen adds to its menu.
+     * Only someone managing the store adds to its menu.
      */
     public function authorize(): bool
     {
-        $kitchen = $this->kitchen();
+        $store = $this->store();
 
-        return ! $kitchen || $this->user()
-            ->can("update", $kitchen);
+        return ! $store || $this->user()
+            ->can("update", $store);
     }
 
-    public function kitchen(): ?Kitchen
+    public function store(): ?Store
     {
-        return once(fn () => Kitchen::query()
-            ->find($this->input("kitchenId")));
+        return once(fn () => Store::query()
+            ->find($this->input("storeId")));
     }
 
     /**
@@ -31,7 +31,7 @@ class StoreMenuItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "kitchenId" => ["required", "uuid", "exists:kitchens,id"],
+            "storeId" => ["required", "uuid", "exists:stores,id"],
             ...self::itemRules(),
         ];
     }

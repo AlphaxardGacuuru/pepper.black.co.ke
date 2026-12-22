@@ -20,7 +20,7 @@ import {
 const SUGGESTIONS = [
 	"How do I add a dish to my menu?",
 	"How do customers order from me?",
-	"How do I add staff to my kitchen?",
+	"How do I add staff to my store?",
 	"An order looks wrong",
 ]
 
@@ -43,8 +43,8 @@ function Greeting() {
 	return (
 		<div className="flex items-start">
 			<div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-muted px-3.5 py-2 text-sm">
-				Hi{firstName ? ` ${firstName}` : ""}! I'm the Black Pepper assistant. Ask
-				me anything about your kitchen, menu, orders or account.
+				Hi{firstName ? ` ${firstName}` : ""}! I'm the Black Pepper assistant.
+				Ask me anything about your store, menu, orders or account.
 			</div>
 		</div>
 	)

@@ -17,7 +17,7 @@ class RoleSeeder extends Seeder
         $roles = collect([
             "Super Admin",
             "Admin",
-            "Kitchen Manager",
+            "Store Manager",
             "Menu Manager",
             "Orders Manager",
             "Cook",

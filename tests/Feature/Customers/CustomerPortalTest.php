@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Customers;
 
-use App\Models\Kitchen;
 use App\Models\Order;
+use App\Models\Store;
 use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Feature\Kitchens\CreatesKitchens;
+use Tests\Feature\Stores\CreatesStores;
 use Tests\TestCase;
 
 /**
@@ -16,21 +16,21 @@ use Tests\TestCase;
  */
 class CustomerPortalTest extends TestCase
 {
-    use CreatesKitchens, RefreshDatabase;
+    use CreatesStores, RefreshDatabase;
 
-    private Kitchen $kitchen;
+    private Store $store;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->kitchen = $this->kitchenFor($this->owner(), ['name' => 'Tamu Bites', 'delivery_fee' => 30]);
+        $this->store = $this->storeFor($this->owner(), ['name' => 'Tamu Bites', 'delivery_fee' => 30]);
     }
 
     private function orderBy(?User $customer, array $attributes = []): Order
     {
         return Order::factory()
-            ->forKitchen($this->kitchen)
+            ->forStore($this->store)
             ->create([
                 'user_id' => $customer?->id,
                 ...$attributes,
@@ -48,7 +48,7 @@ class CustomerPortalTest extends TestCase
             'houseNumber' => 'C12',
             'paymentMethod' => 'cash',
             'items' => [
-                ['menuItemId' => $this->menuItemFor($this->kitchen, ['price' => 250])->id, 'quantity' => 1],
+                ['menuItemId' => $this->menuItemFor($this->store, ['price' => 250])->id, 'quantity' => 1],
             ],
             'terms' => true,
         ];
@@ -59,7 +59,7 @@ class CustomerPortalTest extends TestCase
         $customer = $this->owner();
 
         $this->actingAs($customer, 'sanctum')
-            ->postJson('/api/public/kitchens/tamu-bites/orders', $this->checkout())
+            ->postJson('/api/public/stores/tamu-bites/orders', $this->checkout())
             ->assertCreated();
 
         $this->assertSame($customer->id, Order::query()
@@ -69,7 +69,7 @@ class CustomerPortalTest extends TestCase
 
     public function test_a_guest_cannot_place_an_order(): void
     {
-        $this->postJson('/api/public/kitchens/tamu-bites/orders', $this->checkout())
+        $this->postJson('/api/public/stores/tamu-bites/orders', $this->checkout())
             ->assertUnauthorized();
 
         $this->assertSame(0, Order::query()
@@ -88,7 +88,7 @@ class CustomerPortalTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.customerName', 'Mine')
-            ->assertJsonPath('data.0.kitchenName', 'Tamu Bites');
+            ->assertJsonPath('data.0.storeName', 'Tamu Bites');
     }
 
     public function test_open_lists_only_orders_still_on_their_way(): void

@@ -5,7 +5,7 @@ import StaffForm, { type StaffFormValues } from "@/components/staff/StaffForm"
 import { Skeleton } from "@/components/ui/skeleton"
 import Axios from "@/lib/axios"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 
 type StaffDetails = StaffFormValues & {
 	id: string

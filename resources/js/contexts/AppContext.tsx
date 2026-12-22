@@ -73,8 +73,8 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 		window.localStorage.setItem(key, JSON.stringify(value))
 	}
 
-	const [selectedKitchenId, setSelectedKitchenId] = useState<string>(() => {
-		return getLocalStorage("selectedKitchenId", "All")
+	const [selectedStoreId, setSelectedStoreId] = useState<string>(() => {
+		return getLocalStorage("selectedStoreId", "All")
 	})
 
 	const withLoading = (
@@ -229,8 +229,8 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 	useSyncPushSubscription(auth?.id)
 
 	useEffect(() => {
-		setLocalStorage("selectedKitchenId", selectedKitchenId)
-	}, [selectedKitchenId])
+		setLocalStorage("selectedStoreId", selectedStoreId)
+	}, [selectedStoreId])
 
 	const value: AppContextValue = {
 		messages,
@@ -248,8 +248,8 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 		setAdminMenu,
 		page,
 		setPage,
-		selectedKitchenId,
-		setSelectedKitchenId,
+		selectedStoreId,
+		setSelectedStoreId,
 		loadingItems,
 		setLoadingItems,
 		downloadLink,

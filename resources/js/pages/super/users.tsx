@@ -121,8 +121,8 @@ function RolesDialog({
 			<DialogContent className="max-h-[90dvh] overflow-y-auto">
 				<DialogTitle>Roles for {user?.name}</DialogTitle>
 				<DialogDescription>
-					Account-wide roles. Kitchen roles are managed from each kitchen's
-					staff page.
+					Account-wide roles. Store roles are managed from each store's staff
+					page.
 				</DialogDescription>
 
 				<div className="grid gap-1 sm:grid-cols-2">
@@ -232,8 +232,8 @@ export default function SuperUsers() {
 					loading={isLoading}
 				/>
 				<SuperStatCard
-					label="Kitchen owners"
-					value={data?.stats.kitchenOwners}
+					label="Store owners"
+					value={data?.stats.storeOwners}
 					icon={Store}
 					tone="info"
 					loading={isLoading}
@@ -314,7 +314,7 @@ export default function SuperUsers() {
 						canDelete={(user) => !isSelf(user)}
 						getItemLabel={(user) => user.name}
 						getDeleteDescription={(user) =>
-							`${user.email} will lose access to Black Pepper. Their kitchens, menus and orders are deleted with them.`
+							`${user.email} will lose access to Black Pepper. Their stores, menus and orders are deleted with them.`
 						}
 					/>
 				</CardContent>

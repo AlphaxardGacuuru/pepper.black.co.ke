@@ -6,9 +6,9 @@ use App\Http\Requests\MenuItems\StoreMenuItemRequest;
 use App\Http\Requests\MenuItems\UpdateMenuItemRequest;
 use App\Http\Resources\MenuItemResource;
 use App\Http\Services\MenuItemService;
-use App\Models\Kitchen;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Models\Store;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -22,7 +22,7 @@ class MenuItemController extends Controller
     }
 
     /**
-     * Menu items on the kitchens the user manages.
+     * Menu items on the stores the user manages.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -31,7 +31,7 @@ class MenuItemController extends Controller
 
     public function store(StoreMenuItemRequest $request): Response
     {
-        [$saved, $message, $menuItem] = $this->service->store($request, $request->kitchen());
+        [$saved, $message, $menuItem] = $this->service->store($request, $request->store());
 
         return response([
             "status" => $saved,
@@ -43,7 +43,7 @@ class MenuItemController extends Controller
     public function show(string $id): MenuItemResource
     {
         $menuItem = MenuItem::query()
-            ->with(["kitchen:id,name,user_id", "menuCategory:id,name"])
+            ->with(["store:id,name,user_id", "menuCategory:id,name"])
             ->findOrFail($id);
 
         Gate::authorize("view", $menuItem);
@@ -92,24 +92,24 @@ class MenuItemController extends Controller
     public function reorder(Request $request): Response
     {
         $request->validate([
-            "kitchenId" => ["required", "uuid"],
+            "storeId" => ["required", "uuid"],
             "menuCategoryId" => ["present", "nullable", "uuid"],
             "ids" => ["required", "array", "max:500"],
             "ids.*" => ["uuid"],
         ]);
 
-        $kitchen = Kitchen::query()
-            ->findOrFail($request->input("kitchenId"));
+        $store = Store::query()
+            ->findOrFail($request->input("storeId"));
 
-        Gate::authorize("update", $kitchen);
+        Gate::authorize("update", $store);
 
         $menuCategory = $request->filled("menuCategoryId")
             ? MenuCategory::query()
-                ->where("kitchen_id", $kitchen->id)
+                ->where("store_id", $store->id)
                 ->findOrFail($request->input("menuCategoryId"))
             : null;
 
-        $this->service->reorder($kitchen, $menuCategory, $request->input("ids"));
+        $this->service->reorder($store, $menuCategory, $request->input("ids"));
 
         return response([
             "status" => true,

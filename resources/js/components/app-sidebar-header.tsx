@@ -19,7 +19,7 @@ import { useSidebar } from "@/components/ui/sidebar"
 import { useApp } from "@/contexts/AppContext"
 import { useCurrentUrl } from "@/hooks/use-current-url"
 import { useInitials } from "@/hooks/use-initials"
-import { isSuperAdmin, managesAKitchen } from "@/middleware/auth"
+import { isSuperAdmin, managesAStore } from "@/middleware/auth"
 import {
 	detectPortal,
 	getAvailablePortals,
@@ -32,7 +32,7 @@ import { Check, ChevronDown, Shield, ShoppingBag, Store } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import type { BreadcrumbItem as BreadcrumbItemType } from "@/types"
 import { NotificationsBell } from "@/components/notifications-bell"
-import { useKitchenOptions } from "@/queries/kitchens"
+import { useStoreOptions } from "@/queries/stores"
 
 const portalIcons: Record<PortalKind, LucideIcon> = {
 	super: Shield,
@@ -60,21 +60,19 @@ export function AppSidebarHeader({
 		? getAvailablePortals(props.auth, currentUrl, isSuperAdmin(props.auth))
 		: []
 
-	// A customer who runs no kitchen (owner or staff) and isn't the super
+	// A customer who runs no store (owner or staff) and isn't the super
 	// admin has nowhere else to switch to from the customer portal.
 	const showPortals =
 		Boolean(props.auth) &&
-		(!isCustomerPortal ||
-			isSuperAdmin(props.auth) ||
-			managesAKitchen(props.auth))
+		(!isCustomerPortal || isSuperAdmin(props.auth) || managesAStore(props.auth))
 
-	// Only the admin portal's kitchen picker needs them; guests on the
-	// customer pages have no kitchens to list.
-	const { data: kitchens = [] } = useKitchenOptions({
+	// Only the admin portal's store picker needs them; guests on the
+	// customer pages have no stores to list.
+	const { data: stores = [] } = useStoreOptions({
 		enabled: isAdminRoute && Boolean(props.auth),
 	})
 
-	const showsKitchenPicker = isAdminRoute && kitchens.length > 0
+	const showsStorePicker = isAdminRoute && stores.length > 0
 
 	return (
 		<header
@@ -123,36 +121,36 @@ export function AppSidebarHeader({
 					</Link>
 				)}
 			</div>
-			{/* On admin phones the kitchen picker and portal dropdown take their own row, at either end. */}
+			{/* On admin phones the store picker and portal dropdown take their own row, at either end. */}
 			<div
 				className={cn(
 					"flex items-center gap-2",
-					showsKitchenPicker && "w-full justify-between md:w-auto md:justify-end"
+					showsStorePicker && "w-full justify-between md:w-auto md:justify-end"
 				)}>
-				{/* Kitchens Dropdown Start */}
-				{showsKitchenPicker && (
+				{/* Stores Dropdown Start */}
+				{showsStorePicker && (
 					<Select
-						value={props.selectedKitchenId}
-						onValueChange={props.setSelectedKitchenId}>
+						value={props.selectedStoreId}
+						onValueChange={props.setSelectedStoreId}>
 						<SelectTrigger
 							className="w-40"
 							size="sm">
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							<SelectItem value="All">All kitchens</SelectItem>
-							{kitchens.map((kitchen) => (
+							<SelectItem value="All">All stores</SelectItem>
+							{stores.map((store) => (
 								<SelectItem
-									key={kitchen.id}
-									value={kitchen.id}
+									key={store.id}
+									value={store.id}
 									className="cursor-pointer">
-									{kitchen.name}
+									{store.name}
 								</SelectItem>
 							))}
 						</SelectContent>
 					</Select>
 				)}
-				{/* Kitchens Dropdown End */}
+				{/* Stores Dropdown End */}
 				{/* Portal Dropdown Start */}
 				{showPortals && (
 					<DropdownMenu>

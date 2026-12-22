@@ -14,13 +14,13 @@ class DashboardController extends Controller
     }
 
     /**
-     * The kitchen dashboard, for every kitchen the user manages or one
-     * (`kitchenId`).
+     * The store dashboard, for every store the user manages or one
+     * (`storeId`).
      */
     public function index(Request $request): Response
     {
         return response([
-            "data" => $this->service->index($request->user(), $request->input("kitchenId")),
+            "data" => $this->service->index($request->user(), $request->input("storeId")),
         ], 200);
     }
 

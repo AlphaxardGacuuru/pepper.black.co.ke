@@ -1,16 +1,16 @@
 <?php
 
-use App\Models\Kitchen;
+use App\Models\Store;
 use Illuminate\Support\Facades\Broadcast;
 
 Broadcast::channel('App.Models.User.{id}', function($user, $id) {
     return (string) $user->id === (string) $id;
 });
 
-// The kitchen's live order queue: its owner, its staff and the Super Admin.
-Broadcast::channel('kitchen.{kitchenId}', function($user, $kitchenId) {
-    $kitchen = Kitchen::query()
-        ->find($kitchenId);
+// The store's live order queue: its owner, its staff and the Super Admin.
+Broadcast::channel('store.{storeId}', function($user, $storeId) {
+    $store = Store::query()
+        ->find($storeId);
 
-    return $kitchen && ($user->isSuperAdmin() || $kitchen->isManagedBy($user));
+    return $store && ($user->isSuperAdmin() || $store->isManagedBy($user));
 });

@@ -11,19 +11,19 @@ use Illuminate\Support\Facades\Notification;
 class OrderCreatedListener
 {
     /**
-     * Tell the kitchen's owner and staff, and send the customer a receipt
+     * Tell the store's owner and staff, and send the customer a receipt
      * with the tracking link when they left an email.
      */
     public function handle(OrderCreatedEvent $event): void
     {
-        $kitchen = $event
+        $store = $event
             ->order
-            ->kitchen;
+            ->store;
 
         $managers = User::query()
-            ->whereKey($kitchen->user_id)
-            ->orWhereIn("id", $kitchen
-                ->userKitchens()
+            ->whereKey($store->user_id)
+            ->orWhereIn("id", $store
+                ->userStores()
                 ->select("user_id"))
             ->get();
 

@@ -114,9 +114,9 @@ class SupportTicket extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function kitchen()
+    public function store()
     {
-        return $this->belongsTo(Kitchen::class);
+        return $this->belongsTo(Store::class);
     }
 
     public function messages()

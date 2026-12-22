@@ -1,10 +1,11 @@
 /// <reference lib="webworker" />
-import {
-	cleanupOutdatedCaches,
-	precacheAndRoute,
-} from "workbox-precaching"
+import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching"
 import { registerRoute } from "workbox-routing"
-import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from "workbox-strategies"
+import {
+	CacheFirst,
+	NetworkFirst,
+	StaleWhileRevalidate,
+} from "workbox-strategies"
 import { CacheableResponsePlugin } from "workbox-cacheable-response"
 import { ExpirationPlugin } from "workbox-expiration"
 import { BackgroundSyncPlugin } from "workbox-background-sync"
@@ -21,8 +22,9 @@ self.skipWaiting()
 // precache no longer holds, so they're dropped on activation.
 self.addEventListener("activate", (event) => {
 	event.waitUntil(
-		Promise.all([caches.delete("navigation"), caches.delete("api-stale")])
-			.then(() => self.clients.claim())
+		Promise.all([caches.delete("navigation"), caches.delete("api-stale")]).then(
+			() => self.clients.claim()
+		)
 	)
 })
 
@@ -75,13 +77,13 @@ registerRoute(
 	new NetworkFirst({ cacheName: "api-notifications" })
 )
 
-// Dashboard & kitchen read API routes. The page already shows React Query's
+// Dashboard & store read API routes. The page already shows React Query's
 // saved copy while it refetches, so the refetch must reach the network:
 // stale-while-revalidate here would hand it back the same old response. The
 // cached one is only a fallback for when the phone is offline.
 const OFFLINE_FALLBACK_APIS = [
 	"/api/dashboard",
-	"/api/kitchens",
+	"/api/stores",
 	"/api/menu-items",
 	"/api/staff",
 ]
@@ -188,8 +190,8 @@ const SERVER_PAGES = [
 	/^\/unsubscribe\//,
 	/^\/(telescope|pulse)(\/|$)/,
 	/^\/admin\/?$/,
-	/^\/(customer\/)?kitchens\/?$/,
-	/^\/kitchens\/[^/]+\/?$/,
+	/^\/(customer\/)?stores\/?$/,
+	/^\/stores\/[^/]+\/?$/,
 	/^\/orders\/[^/]+\/?$/,
 ]
 
@@ -201,7 +203,10 @@ registerRoute(
 		cacheName: NAVIGATION_CACHE,
 		plugins: [
 			new CacheableResponsePlugin({ statuses: [200] }),
-			new ExpirationPlugin({ maxEntries: 10, maxAgeSeconds: 30 * 24 * 60 * 60 }),
+			new ExpirationPlugin({
+				maxEntries: 10,
+				maxAgeSeconds: 30 * 24 * 60 * 60,
+			}),
 			{
 				// A page not visited before (e.g. opened from a notification) uses
 				// the shell saved for any other page.

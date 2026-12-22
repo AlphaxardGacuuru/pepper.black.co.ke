@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import toast from "@/lib/toast"
-import { errorMessage, fieldErrors, type FieldErrors } from "@/queries/kitchens"
+import { errorMessage, fieldErrors, type FieldErrors } from "@/queries/stores"
 import { useCreateMenuCategory, type MenuCategory } from "@/queries/menu-items"
 
 /**
@@ -22,7 +22,7 @@ export type MenuCategoryDialogState = { parent: MenuCategory | null } | null
 
 type Props = {
 	state: MenuCategoryDialogState
-	kitchenId: string
+	storeId: string
 	onClose: () => void
 }
 
@@ -30,11 +30,7 @@ type Props = {
  * Adds a category (Main course, Drinks), or a sub category under one (Rice
  * under Main course), to the end of the menu. Only the X closes it.
  */
-export default function MenuCategoryDialog({
-	state,
-	kitchenId,
-	onClose,
-}: Props) {
+export default function MenuCategoryDialog({ state, storeId, onClose }: Props) {
 	const createMenuCategory = useCreateMenuCategory()
 	const [name, setName] = useState("")
 	const [errors, setErrors] = useState<FieldErrors>({})
@@ -51,7 +47,7 @@ export default function MenuCategoryDialog({
 		setErrors({})
 
 		createMenuCategory.mutate(
-			{ kitchenId, name, parentId: parent?.id ?? null },
+			{ storeId, name, parentId: parent?.id ?? null },
 			{
 				onSuccess: (response) => {
 					toast.success(response.message)

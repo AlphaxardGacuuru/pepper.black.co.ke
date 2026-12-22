@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
-import type { Paginated } from "@/queries/kitchens"
+import type { Paginated } from "@/queries/stores"
 
 /** A platform setting (the `settings` table; `value` is stored as JSON). */
 export type Setting = {

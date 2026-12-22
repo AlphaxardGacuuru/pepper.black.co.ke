@@ -69,14 +69,14 @@ export function getPortalVisual(portal: PortalKind): PortalVisual {
 	return portalVisuals[portal]
 }
 
-/** Where a user lands after signing in: their kitchens. */
+/** Where a user lands after signing in: their stores. */
 export function homePortalHref(): string {
 	return portalVisuals.admin.defaultHref
 }
 
 /**
  * Portals the switcher offers: super (super admins), admin (everyone, any
- * user can run a kitchen) and customer (everyone, any user can order). The
+ * user can run a store) and customer (everyone, any user can order). The
  * current portal is always listed so the switcher never hides where you are.
  */
 export function getAvailablePortals(

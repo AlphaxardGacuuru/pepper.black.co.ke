@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Platform-only endpoints are for the Super Admin (role or the configured
- * admin email); kitchen owners and their staff get a 403.
+ * admin email); store owners and their staff get a 403.
  */
 class SuperAdminAccessTest extends TestCase
 {
@@ -43,7 +43,7 @@ class SuperAdminAccessTest extends TestCase
     }
 
     #[DataProvider('platformRoutes')]
-    public function test_kitchen_owners_cannot_use_platform_routes(string $method, string $uri): void
+    public function test_store_owners_cannot_use_platform_routes(string $method, string $uri): void
     {
         $this->actingAs(User::factory()->create(), 'sanctum')
             ->{$method}($uri)
@@ -71,7 +71,7 @@ class SuperAdminAccessTest extends TestCase
         $this->actingAs($owner, 'sanctum')->getJson('/api/users')->assertOk();
     }
 
-    public function test_kitchen_owners_still_read_roles(): void
+    public function test_store_owners_still_read_roles(): void
     {
         $this->actingAs(User::factory()->create(), 'sanctum')
             ->getJson('/api/roles')
@@ -110,15 +110,15 @@ class SuperAdminAccessTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($this->superAdmin(), 'sanctum')
-            ->putJson("/api/users/{$user->id}", ['userRoles' => ['Kitchen Manager']])
+            ->putJson("/api/users/{$user->id}", ['userRoles' => ['Store Manager']])
             ->assertOk();
 
-        $this->assertTrue($user->fresh()->hasRole('Kitchen Manager'));
+        $this->assertTrue($user->fresh()->hasRole('Store Manager'));
     }
 
     public function test_the_super_admin_can_remove_every_role(): void
     {
-        $user = tap(User::factory()->create())->assignRole('Kitchen Manager');
+        $user = tap(User::factory()->create())->assignRole('Store Manager');
 
         $this->actingAs($this->superAdmin(), 'sanctum')
             ->putJson("/api/users/{$user->id}", ['userRoles' => []])

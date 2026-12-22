@@ -46,8 +46,8 @@ export const mainNavItems: NavEntry[] = [
 		icon: Home,
 	},
 	{
-		title: "Kitchens",
-		href: "/admin/kitchens",
+		title: "Stores",
+		href: "/admin/stores",
 		icon: Store,
 	},
 	{
@@ -148,7 +148,7 @@ export const superNavItems: NavEntry[] = [
 const signedIn = (auth: User | undefined): boolean => Boolean(auth)
 
 /**
- * The customer portal: the dashboard lists the kitchens anyone can order
+ * The customer portal: the dashboard lists the stores anyone can order
  * from, and My orders the user's own once signed in. Help & support is the
  * floating SupportButton instead.
  */

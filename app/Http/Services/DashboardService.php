@@ -2,9 +2,9 @@
 
 namespace App\Http\Services;
 
-use App\Models\Kitchen;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Store;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,17 +15,17 @@ class DashboardService extends Service
     /**
      * Today's orders and sales, the open queue by status, the last 7 days
      * of sales and the best sellers of the last 30 days, across the
-     * kitchens the user manages (or just `$kitchenId`).
+     * stores the user manages (or just `$storeId`).
      *
      * @return array<string, mixed>
      */
-    public function index(User $user, ?string $kitchenId = null): array
+    public function index(User $user, ?string $storeId = null): array
     {
         $orders = fn (): Builder => Order::query()
             ->accessibleBy($user)
             ->when(
-                $kitchenId && $kitchenId !== "All",
-                fn (Builder $query) => $query->where("kitchen_id", $kitchenId)
+                $storeId && $storeId !== "All",
+                fn (Builder $query) => $query->where("store_id", $storeId)
             );
 
         $today = CarbonImmutable::today();
@@ -34,7 +34,7 @@ class DashboardService extends Service
             ->where("status", "!=", Order::CANCELLED);
 
         return [
-            "kitchensCount" => Kitchen::query()
+            "storesCount" => Store::query()
                 ->accessibleBy($user)
                 ->count(),
             "ordersToday" => $orders()
@@ -85,12 +85,12 @@ class DashboardService extends Service
         return [
             "usersCount" => User::query()
                 ->count(),
-            "kitchensCount" => Kitchen::query()
+            "storesCount" => Store::query()
                 ->count(),
-            "openKitchensCount" => Kitchen::query()
+            "openStoresCount" => Store::query()
                 ->where("is_open", true)
                 ->get(["id", "is_open", "opening_hours"])
-                ->filter(fn (Kitchen $kitchen) => $kitchen->isOpenNow())
+                ->filter(fn (Store $store) => $store->isOpenNow())
                 ->count(),
             "ordersToday" => Order::query()
                 ->whereDate("created_at", $today)

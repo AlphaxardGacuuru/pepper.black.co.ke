@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
-import type { Paginated } from "@/queries/kitchens"
+import type { Paginated } from "@/queries/stores"
 import type { Order } from "@/queries/orders"
 
 export type CustomerDashboard = {

@@ -10,7 +10,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * A customer placed an order. Broadcast to the kitchen's live order queue.
+ * A customer placed an order. Broadcast to the store's live order queue.
  */
 class OrderCreatedEvent implements ShouldBroadcast
 {
@@ -23,7 +23,7 @@ class OrderCreatedEvent implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        return [new PrivateChannel("kitchen.{$this->order->kitchen_id}")];
+        return [new PrivateChannel("store.{$this->order->store_id}")];
     }
 
     public function broadcastAs(): string

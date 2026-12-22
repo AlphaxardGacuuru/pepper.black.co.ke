@@ -240,7 +240,7 @@ export default function Welcome() {
 							href="/customer/dashboard"
 							variant="solid"
 							size="lg">
-							View kitchens
+							View stores
 							<ArrowRight className="size-4" />
 						</Link>
 						<Link

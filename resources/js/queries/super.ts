@@ -42,7 +42,7 @@ function assertStatus<T extends { status?: unknown; message?: string }>(
 
 type RoleNamesEntry = {
 	userId?: string
-	kitchenId?: string
+	storeId?: string
 	roleNames?: string[]
 }
 
@@ -58,7 +58,7 @@ export type SuperUser = {
 	createdAt: string
 }
 
-/** The user's own (non kitchen) roles, from UserResource.roleNames. */
+/** The user's own (non store) roles, from UserResource.roleNames. */
 export function globalRoleNames(user: SuperUser): string[] {
 	const entry = user.roleNames?.find(
 		(item) => item && typeof item === "object" && "userId" in item
@@ -71,7 +71,7 @@ export function globalRoleNames(user: SuperUser): string[] {
 export type SuperUserStats = {
 	total: number
 	verified: number
-	kitchenOwners: number
+	storeOwners: number
 	newThisMonth: number
 }
 
@@ -152,7 +152,7 @@ export type SuperReferrer = {
 	phone: string | null
 	avatar: string | null
 	referralsCount: number
-	/** Referrals who have set up a kitchen. */
+	/** Referrals who have set up a store. */
 	activeReferralsCount: number
 }
 
@@ -261,7 +261,9 @@ export function useDraftSupportReply(id: string) {
 			const giveUpAt = Date.now() + SUPPORT_DRAFT_GIVE_UP_MS
 
 			while (Date.now() < giveUpAt) {
-				await new Promise((resolve) => setTimeout(resolve, SUPPORT_DRAFT_POLL_MS))
+				await new Promise((resolve) =>
+					setTimeout(resolve, SUPPORT_DRAFT_POLL_MS)
+				)
 
 				const result = await Axios.get<{ data: SupportDraft }>(
 					`api/super/support-tickets/drafts/${draftId}`

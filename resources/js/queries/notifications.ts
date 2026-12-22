@@ -12,7 +12,7 @@ export type NotificationCategory = {
 	channels: Record<NotificationChannel, boolean>
 }
 
-/** The user's portal's categories only: kitchen ones or customer ones. */
+/** The user's portal's categories only: store ones or customer ones. */
 export type NotificationPreferencesState = {
 	categories: NotificationCategory[]
 	email: string

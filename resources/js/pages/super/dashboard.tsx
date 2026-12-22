@@ -6,7 +6,7 @@ import { Link } from "@/components/ui/link"
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePlatformDashboard } from "@/queries/dashboard"
 
-/** The whole platform: people, kitchens, today's orders and sales. */
+/** The whole platform: people, stores, today's orders and sales. */
 export default function SuperDashboardPage() {
 	const { data: dashboard, isLoading } = usePlatformDashboard()
 
@@ -20,10 +20,10 @@ export default function SuperDashboardPage() {
 					loading={isLoading}
 				/>
 				<SuperStatCard
-					label="Kitchens"
-					value={dashboard?.kitchensCount}
+					label="Stores"
+					value={dashboard?.storesCount}
 					hint={
-						dashboard ? `${dashboard.openKitchensCount} taking orders` : undefined
+						dashboard ? `${dashboard.openStoresCount} taking orders` : undefined
 					}
 					icon={Store}
 					tone="info"

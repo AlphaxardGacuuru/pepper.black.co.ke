@@ -5,8 +5,8 @@ export type MyReferral = {
 	id: string
 	refereeId: string
 	refereeName: string | null
-	/** Whether they've set up a kitchen yet. */
-	hasKitchen: boolean
+	/** Whether they've set up a store yet. */
+	hasStore: boolean
 	createdAt: string
 }
 

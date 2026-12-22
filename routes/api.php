@@ -4,7 +4,6 @@ use App\Http\Controllers\AiUsageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FilePondController;
-use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\MenuCategoryController;
 use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\MenuPhotoController;
@@ -12,12 +11,13 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PermissionController;
-use App\Http\Controllers\PublicKitchenController;
+use App\Http\Controllers\PublicStoreController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SupportInboxController;
 use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\UserController;
@@ -59,7 +59,7 @@ Route::middleware('auth:sanctum')->group(function() {
     Route::get('staff/users', [StaffController::class, 'users']);
 
     Route::apiResources([
-        "kitchens" => KitchenController::class,
+        "stores" => StoreController::class,
         "menu-items" => MenuItemController::class,
         "staff" => StaffController::class,
         "notifications" => NotificationController::class,
@@ -82,7 +82,7 @@ Route::middleware('auth:sanctum')->group(function() {
 
     Route::apiResource('orders', OrderController::class)->only(['index', 'show', 'update']);
 
-    // Read-only for kitchen owners (staff role pickers, app settings) and
+    // Read-only for store owners (staff role pickers, app settings) and
     // their own account; changing them is for the platform owner (see below).
     Route::apiResource('users', UserController::class)->only(['show', 'update']);
     Route::apiResource('roles', RoleController::class)->only(['index', 'show']);
@@ -140,16 +140,16 @@ Route::middleware(['auth:sanctum', 'super-admin'])->group(function() {
 });
 
 /*
- * Customers: anyone can see a kitchen's menu and follow an order by its id,
+ * Customers: anyone can see a store's menu and follow an order by its id,
  * but placing one needs an account.
  */
 Route::prefix('public')
     ->group(function() {
-        Route::get('kitchens', [PublicKitchenController::class, 'index']);
-        Route::get('kitchens/{kitchen}', [PublicKitchenController::class, 'show']);
-        Route::post('kitchens/{kitchen}/orders', [PublicKitchenController::class, 'storeOrder'])
+        Route::get('stores', [PublicStoreController::class, 'index']);
+        Route::get('stores/{store}', [PublicStoreController::class, 'show']);
+        Route::post('stores/{store}/orders', [PublicStoreController::class, 'storeOrder'])
             ->middleware(['auth:sanctum', 'throttle:10,1']);
-        Route::get('orders/{id}', [PublicKitchenController::class, 'showOrder'])
+        Route::get('orders/{id}', [PublicStoreController::class, 'showOrder'])
             ->whereUuid('id');
     });
 

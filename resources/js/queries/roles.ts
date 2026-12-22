@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
-import type { MutationResponse, Paginated } from "@/queries/kitchens"
+import type { MutationResponse, Paginated } from "@/queries/stores"
 
 /** Roles and permissions are keyed by uuid; RoleResource exposes it as `id`. */
 export type RolePermission = { id: string; name: string }

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Head } from "@/lib/spa"
 import toast from "@/lib/toast"
-import { errorMessage, fieldErrors } from "@/queries/kitchens"
+import { errorMessage, fieldErrors } from "@/queries/stores"
 import { useRole, useSaveRole } from "@/queries/roles"
 
 export default function SuperRoleEditPage({ id }: { id: string }) {

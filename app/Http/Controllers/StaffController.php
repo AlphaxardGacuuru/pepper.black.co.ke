@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\StaffResource;
 use App\Http\Services\StaffService;
-use App\Models\Kitchen;
+use App\Models\Store;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -39,9 +39,9 @@ class StaffController extends Controller
     {
         $this->validate($request, ["search" => "required|string|min:3|max:100"]);
 
-        abort_unless(Kitchen::query()
+        abort_unless(Store::query()
             ->accessibleBy($request->user())
-            ->exists(), 403, "Add your kitchen first.");
+            ->exists(), 403, "Add your store first.");
 
         return response(["data" => $this->service->searchUsers($request)], 200);
     }
@@ -58,7 +58,7 @@ class StaffController extends Controller
             "email" => "exclude_with:userId|required|email",
             "phone" => "exclude_with:userId|required|digits:10|unique:users,phone",
             "gender" => "exclude_with:userId|required|string",
-            "kitchenId" => "required|string",
+            "storeId" => "required|string",
             ...$this->roleRules(),
         ]);
 
@@ -92,7 +92,7 @@ class StaffController extends Controller
             "email" => "nullable|email|unique:users",
             "phone" => "nullable|digits:10|unique:users,phone," . $id,
             "gender" => "nullable|string",
-            "kitchenId" => "nullable|string",
+            "storeId" => "nullable|string",
             ...$this->roleRules(),
         ]);
 
@@ -106,8 +106,8 @@ class StaffController extends Controller
     }
 
     /**
-     * Kitchen roles by uuid. Super Admin is the platform owner's, never a
-     * kitchen's to hand out.
+     * Store roles by uuid. Super Admin is the platform owner's, never a
+     * store's to hand out.
      *
      * @return array<string, mixed>
      */

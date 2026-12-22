@@ -19,7 +19,7 @@ export type StaffFormValues = {
 	email: string
 	phone: string
 	gender: string
-	kitchenId: string
+	storeId: string
 	userRoles: string[]
 }
 
@@ -28,18 +28,17 @@ type Option = {
 	name: string
 }
 
-/** What each kitchen role is for, shown under it in the picker. */
+/** What each store role is for, shown under it in the picker. */
 const ROLE_DESCRIPTIONS: Record<string, string> = {
-	Admin: "Runs the kitchen alongside the owner.",
-	"Kitchen Manager":
-		"Looks after the kitchen's details, opening hours and staff.",
+	Admin: "Runs the store alongside the owner.",
+	"Store Manager": "Looks after the store's details, opening hours and staff.",
 	"Menu Manager": "Keeps the menu, prices and photos up to date.",
 	"Orders Manager": "Watches the live orders and moves them along.",
 	Cook: "Prepares the orders.",
 	Delivery: "Takes orders out to customers.",
 }
 
-/** The platform owner's role, never a kitchen's to give out. */
+/** The platform owner's role, never a store's to give out. */
 const SUPER_ADMIN_ROLE = "Super Admin"
 
 type OptionsResponse = {
@@ -67,7 +66,7 @@ export default function StaffForm({
 	const [email, setEmail] = useState(initialValues?.email ?? "")
 	const [phone, setPhone] = useState(initialValues?.phone ?? "")
 	const [gender, setGender] = useState(initialValues?.gender ?? "")
-	const [kitchenId, setKitchenId] = useState(initialValues?.kitchenId ?? "")
+	const [storeId, setStoreId] = useState(initialValues?.storeId ?? "")
 	// Adding staff (not editing) can pick someone who already has an account.
 	const isAdding = !initialValues
 	const [pickedUser, setPickedUser] = useState<FoundUser | null>(null)
@@ -75,10 +74,10 @@ export default function StaffForm({
 		initialValues?.userRoles ?? []
 	)
 
-	const { data: kitchens } = useQuery({
-		queryKey: ["staff-form", "kitchens"],
+	const { data: stores } = useQuery({
+		queryKey: ["staff-form", "stores"],
 		queryFn: () =>
-			Axios.get<OptionsResponse>("api/kitchens", {
+			Axios.get<OptionsResponse>("api/stores", {
 				params: { idAndName: true },
 			}).then((response) => response.data.data),
 	})
@@ -124,7 +123,7 @@ export default function StaffForm({
 			email,
 			phone,
 			gender,
-			kitchenId,
+			storeId,
 			userRoles,
 		})
 	}
@@ -187,15 +186,15 @@ export default function StaffForm({
 					</>
 				)}
 				<SelectField
-					label="Kitchen"
-					value={kitchenId}
-					onValueChange={setKitchenId}
+					label="Store"
+					value={storeId}
+					onValueChange={setStoreId}
 					required>
-					{kitchens?.map((kitchen) => (
+					{stores?.map((store) => (
 						<SelectItem
-							key={kitchen.id}
-							value={kitchen.id}>
-							{kitchen.name}
+							key={store.id}
+							value={store.id}>
+							{store.name}
 						</SelectItem>
 					))}
 				</SelectField>
@@ -206,7 +205,7 @@ export default function StaffForm({
 					<p className="text-sm font-medium">Roles</p>
 					<p className="text-sm text-muted-foreground">
 						Select what this person does. For now roles are labels: everyone on
-						the staff can manage the whole kitchen.
+						the staff can manage the whole store.
 					</p>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">

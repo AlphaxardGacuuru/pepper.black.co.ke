@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Kitchen;
 use App\Models\Order;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,9 +21,9 @@ class OrderFactory extends Factory
         $subtotal = fake()->randomElement([100, 250, 400, 650]);
 
         return [
-            "kitchen_id" => Kitchen::factory(),
+            "store_id" => Store::factory(),
             "number" => fn (array $attributes) => (Order::query()
-                ->where("kitchen_id", $attributes["kitchen_id"])
+                ->where("store_id", $attributes["store_id"])
                 ->max("number") ?? 0) + 1,
             "customer_name" => fake()->name(),
             "customer_phone" => "07" . fake()->numerify("########"),
@@ -39,14 +39,14 @@ class OrderFactory extends Factory
     }
 
     /**
-     * An order on the given kitchen, numbered after its last order.
+     * An order on the given store, numbered after its last order.
      *
      * @return static
      */
-    public function forKitchen(Kitchen $kitchen)
+    public function forStore(Store $store)
     {
         return $this->state(fn (array $attributes) => [
-            "kitchen_id" => $kitchen->id,
+            "store_id" => $store->id,
         ]);
     }
 

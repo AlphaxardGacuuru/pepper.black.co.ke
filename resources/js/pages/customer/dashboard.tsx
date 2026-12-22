@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ChevronRight, MapPin, Store } from "lucide-react"
-import { kes } from "@/components/kitchens/amounts"
+import { kes } from "@/components/stores/amounts"
 import { useDebouncedValue } from "@/components/super/use-debounced-value"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -9,30 +9,30 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { opensAtText } from "@/lib/opening-hours"
 import { Head } from "@/lib/spa"
 import { cn } from "@/lib/utils"
-import { usePublicKitchens } from "@/queries/public"
+import { usePublicStores } from "@/queries/public"
 
-/** The customer portal's home: every kitchen, open ones first; tap one to see its menu and order. Open to guests. */
+/** The customer portal's home: every store, open ones first; tap one to see its menu and order. Open to guests. */
 export default function CustomerDashboardPage() {
 	const [searchQuery, setSearchQuery] = useState("")
 	const search = useDebouncedValue(searchQuery)
-	const { data: kitchens, isLoading } = usePublicKitchens(search)
+	const { data: stores, isLoading } = usePublicStores(search)
 
 	return (
 		<>
-			<Head title="Kitchens" />
+			<Head title="Stores" />
 
 			<div className="space-y-6">
 				<div className="space-y-1">
-					<h1 className="text-2xl font-bold">Kitchens</h1>
+					<h1 className="text-2xl font-bold">Stores</h1>
 					<p className="text-sm text-muted-foreground">
-						Pick a kitchen to see what's on today and order.
+						Pick a store to see what's on today and order.
 					</p>
 				</div>
 
 				{/* Search Start */}
 				<Input
 					type="search"
-					label="Search (kitchen name or area)"
+					label="Search (store name or area)"
 					value={searchQuery}
 					onChange={(event) => setSearchQuery(event.target.value)}
 				/>
@@ -47,26 +47,26 @@ export default function CustomerDashboardPage() {
 							/>
 						))}
 					</div>
-				) : !kitchens?.length ? (
+				) : !stores?.length ? (
 					<Card>
 						<CardContent className="py-10 text-center text-muted-foreground">
 							{search
-								? `No kitchen matches "${search}".`
-								: "No kitchens yet. Check back soon."}
+								? `No store matches "${search}".`
+								: "No stores yet. Check back soon."}
 						</CardContent>
 					</Card>
 				) : (
 					<div className="space-y-3">
-						{kitchens.map((kitchen) => (
+						{stores.map((store) => (
 							<Link
-								key={kitchen.id}
-								href={`/customer/kitchens/${kitchen.id}`}
+								key={store.id}
+								href={`/customer/stores/${store.id}`}
 								variant="unstyled"
 								className="block normal-case">
 								<Card
 									className={cn(
 										"py-4 transition-colors hover:border-primary/50",
-										!kitchen.isOpen && "opacity-70"
+										!store.isOpen && "opacity-70"
 									)}>
 									<CardContent className="flex items-center gap-4">
 										<span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
@@ -74,31 +74,31 @@ export default function CustomerDashboardPage() {
 										</span>
 										<div className="min-w-0 flex-1 space-y-1">
 											<div className="flex flex-wrap items-center gap-2">
-												<p className="font-semibold">{kitchen.name}</p>
+												<p className="font-semibold">{store.name}</p>
 												<span
 													className={cn(
 														"rounded-full px-2 py-0.5 text-xs font-medium",
-														kitchen.isOpen
+														store.isOpen
 															? "bg-primary/10 text-primary"
 															: "bg-muted text-muted-foreground"
 													)}>
-													{kitchen.isOpen
+													{store.isOpen
 														? "Open"
-														: (opensAtText(kitchen.opensAt) ?? "Closed")}
+														: (opensAtText(store.opensAt) ?? "Closed")}
 												</span>
 											</div>
 											<p className="flex items-center gap-1 truncate text-sm text-muted-foreground">
 												<MapPin className="size-3.5 shrink-0" />
-												{kitchen.location}
+												{store.location}
 											</p>
 											<p className="text-xs text-muted-foreground">
 												{[
-													`${kitchen.itemsCount} ${kitchen.itemsCount === 1 ? "dish" : "dishes"}`,
-													kitchen.offersDelivery &&
-														(kitchen.deliveryFee > 0
-															? `Delivery ${kes(kitchen.deliveryFee)}`
+													`${store.itemsCount} ${store.itemsCount === 1 ? "dish" : "dishes"}`,
+													store.offersDelivery &&
+														(store.deliveryFee > 0
+															? `Delivery ${kes(store.deliveryFee)}`
 															: "Free delivery"),
-													kitchen.offersPickup && "Pickup",
+													store.offersPickup && "Pickup",
 												]
 													.filter(Boolean)
 													.join(" · ")}

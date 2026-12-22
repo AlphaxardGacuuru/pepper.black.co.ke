@@ -46,14 +46,14 @@ enum NotificationCategory: string
     public function description(): string
     {
         return match ($this) {
-            self::NEW_ORDER => 'Someone orders from one of your kitchens.',
+            self::NEW_ORDER => 'Someone orders from one of your stores.',
             self::REFERRAL_SIGNUP => 'Someone joins using your referral link.',
             self::ORDER_UPDATES => 'Your order is being prepared, on its way, delivered or cancelled.',
         };
     }
 
     /**
-     * Whose it is: "admin" for people running a kitchen, "customer" for
+     * Whose it is: "admin" for people running a store, "customer" for
      * people ordering. Each sees only their own portal's on the settings page.
      */
     public function portal(): string

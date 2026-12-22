@@ -4,12 +4,12 @@ namespace Tests\Feature\Super;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Feature\Kitchens\CreatesKitchens;
+use Tests\Feature\Stores\CreatesStores;
 use Tests\TestCase;
 
 class SuperStatsTest extends TestCase
 {
-    use CreatesKitchens, RefreshDatabase;
+    use CreatesStores, RefreshDatabase;
 
     private const PORTAL = ['X-Portal' => 'super'];
 
@@ -23,7 +23,7 @@ class SuperStatsTest extends TestCase
         User::factory()
             ->create(['created_at' => now()->subMonths(2)]);
 
-        $this->kitchenFor($this->owner());
+        $this->storeFor($this->owner());
 
         $this->actingAs($superAdmin, 'sanctum')
             ->getJson('/api/users?name=nobody-matches-this', self::PORTAL)
@@ -34,13 +34,13 @@ class SuperStatsTest extends TestCase
             ->assertJsonPath('stats.verified', User::query()
                 ->whereNotNull('email_verified_at')
                 ->count())
-            ->assertJsonPath('stats.kitchenOwners', 1)
+            ->assertJsonPath('stats.storeOwners', 1)
             ->assertJsonPath('stats.newThisMonth', User::query()
                 ->where('created_at', '>=', now()->startOfMonth())
                 ->count());
     }
 
-    public function test_kitchen_owners_cannot_read_the_users_list(): void
+    public function test_store_owners_cannot_read_the_users_list(): void
     {
         $this->actingAs($this->owner(), 'sanctum')
             ->getJson('/api/users', self::PORTAL)

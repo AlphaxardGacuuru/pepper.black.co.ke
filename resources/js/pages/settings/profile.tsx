@@ -131,7 +131,9 @@ export default function Profile({
 								Your email address is unverified.{" "}
 								<button
 									type="button"
-									onClick={() => axios.request({ url: send().url, method: send().method })}
+									onClick={() =>
+										axios.request({ url: send().url, method: send().method })
+									}
 									className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500">
 									Click here to resend the verification email.
 								</button>
@@ -156,7 +158,7 @@ export default function Profile({
 							defaultValue={user.phone}
 							name="phone"
 							autoComplete="tel"
-							helperText="Filled in for you when you order from a kitchen."
+							helperText="Filled in for you when you order from a store."
 						/>
 
 						<InputError
@@ -174,7 +176,7 @@ export default function Profile({
 							className="mt-1 block w-full"
 							defaultValue={user.houseNumber}
 							name="house_number"
-							helperText="Where kitchens deliver your orders."
+							helperText="Where stores deliver your orders."
 						/>
 
 						<InputError

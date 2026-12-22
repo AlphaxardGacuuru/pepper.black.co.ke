@@ -21,7 +21,7 @@ use Mockery;
 use NotificationChannels\WebPush\WebPushChannel;
 use ReflectionClass;
 use RuntimeException;
-use Tests\Feature\Kitchens\CreatesKitchens;
+use Tests\Feature\Stores\CreatesStores;
 use Tests\TestCase;
 
 /**
@@ -30,7 +30,7 @@ use Tests\TestCase;
  */
 class SupportConversationTest extends TestCase
 {
-    use CreatesKitchens, RefreshDatabase;
+    use CreatesStores, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -92,7 +92,7 @@ class SupportConversationTest extends TestCase
         Log::spy();
         SupportAgent::fake([['reply' => '', 'escalate' => true]]);
 
-        $ticket = SupportTicket::findOrFail($this->start($this->owner(), 'Can two kitchens share a menu?')->json('data.id'));
+        $ticket = SupportTicket::findOrFail($this->start($this->owner(), 'Can two stores share a menu?')->json('data.id'));
 
         $this->assertSame(SupportTicketStatus::NEEDS_AGENT->value, $ticket->status);
         $this->assertSame(1, $ticket->messages()->count());
@@ -415,12 +415,12 @@ class SupportConversationTest extends TestCase
             ->assertJsonPath('data.messages.3.body', 'Second answer.');
     }
 
-    public function test_the_prompt_includes_the_knowledge_base_and_the_customers_kitchens(): void
+    public function test_the_prompt_includes_the_knowledge_base_and_the_customers_stores(): void
     {
         SupportAgent::fake();
         $user = tap($this->owner())
             ->update(['name' => 'Wanjiku Test']);
-        $this->kitchenFor($user, ['name' => 'Mama Oliech']);
+        $this->storeFor($user, ['name' => 'Mama Oliech']);
 
         $this->start($user);
 

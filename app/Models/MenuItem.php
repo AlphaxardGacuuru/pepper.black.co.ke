@@ -31,7 +31,7 @@ class MenuItem extends Model
 
     /**
      * The name an order line gets: "Rice · Beef" for Beef in the Rice
-     * subcategory, so the kitchen knows what it comes with.
+     * subcategory, so the store knows what it comes with.
      */
     public function orderName(): string
     {
@@ -79,9 +79,9 @@ class MenuItem extends Model
      * Relationships
      */
 
-    public function kitchen()
+    public function store()
     {
-        return $this->belongsTo(Kitchen::class);
+        return $this->belongsTo(Store::class);
     }
 
     public function menuCategory()
@@ -94,16 +94,16 @@ class MenuItem extends Model
      */
 
     /**
-     * Items on the kitchens the user owns or is staff on (every item for the
+     * Items on the stores the user owns or is staff on (every item for the
      * Super Admin).
      *
      * @param  Builder<MenuItem>  $query
      */
     public function scopeAccessibleBy(Builder $query, User $user): void
     {
-        $query->whereIn("menu_items.kitchen_id", Kitchen::query()
+        $query->whereIn("menu_items.store_id", Store::query()
             ->accessibleBy($user)
-            ->select("kitchens.id"));
+            ->select("stores.id"));
     }
 
     /**

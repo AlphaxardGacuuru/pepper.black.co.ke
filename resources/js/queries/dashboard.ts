@@ -5,7 +5,7 @@ import type { OrderStatus } from "@/queries/orders"
 export type SalesDay = { date: string; orders: number; sales: number }
 
 export type Dashboard = {
-	kitchensCount: number
+	storesCount: number
 	ordersToday: number
 	salesToday: number
 	unpaidDelivered: number
@@ -14,12 +14,12 @@ export type Dashboard = {
 	topItems: { name: string; quantity: number; sales: number }[]
 }
 
-export function useDashboard(kitchenId: string | undefined) {
+export function useDashboard(storeId: string | undefined) {
 	return useQuery({
-		queryKey: ["dashboard", kitchenId ?? "All"],
+		queryKey: ["dashboard", storeId ?? "All"],
 		queryFn: () =>
 			Axios.get<{ data: Dashboard }>("api/dashboard", {
-				params: { kitchenId },
+				params: { storeId },
 			}).then((res) => res.data.data),
 		refetchInterval: 60 * 1000,
 	})
@@ -27,8 +27,8 @@ export function useDashboard(kitchenId: string | undefined) {
 
 export type PlatformDashboard = {
 	usersCount: number
-	kitchensCount: number
-	openKitchensCount: number
+	storesCount: number
+	openStoresCount: number
 	ordersToday: number
 	salesToday: number
 	salesByDay: SalesDay[]

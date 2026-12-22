@@ -9,7 +9,7 @@ import {
 	Plus,
 	Trash2,
 } from "lucide-react"
-import ConfirmDialog from "@/components/kitchens/ConfirmDialog"
+import ConfirmDialog from "@/components/stores/ConfirmDialog"
 import { Button } from "@/components/ui/button"
 import {
 	DropdownMenu,
@@ -21,7 +21,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import toast from "@/lib/toast"
 import { cn } from "@/lib/utils"
-import { errorMessage, fieldErrors } from "@/queries/kitchens"
+import { errorMessage, fieldErrors } from "@/queries/stores"
 import {
 	useDeleteMenuCategory,
 	useUpdateMenuCategory,

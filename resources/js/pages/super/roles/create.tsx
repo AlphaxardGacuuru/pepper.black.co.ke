@@ -3,7 +3,7 @@ import RoleForm from "@/components/roles/RoleForm"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Head } from "@/lib/spa"
 import toast from "@/lib/toast"
-import { errorMessage, fieldErrors } from "@/queries/kitchens"
+import { errorMessage, fieldErrors } from "@/queries/stores"
 import { useSaveRole } from "@/queries/roles"
 
 export default function SuperRoleCreatePage() {

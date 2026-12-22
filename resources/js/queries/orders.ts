@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
-import type { MutationResponse, Paginated } from "@/queries/kitchens"
+import type { MutationResponse, Paginated } from "@/queries/stores"
 
 /** In the order an order moves through them (Order::STATUSES). */
 export const ORDER_STATUSES = [
@@ -13,7 +13,7 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
-/** Orders the kitchen still has to deal with, as board columns. */
+/** Orders the store still has to deal with, as board columns. */
 export const OPEN_STATUSES: OrderStatus[] = [
 	"pending",
 	"preparing",
@@ -50,12 +50,24 @@ const PICKUP_ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
 
 export type Fulfilment = "delivery" | "pickup"
 
-export function orderStatusLabel(status: OrderStatus, fulfilment?: Fulfilment): string {
-	return (fulfilment === "pickup" && PICKUP_STATUS_LABELS[status]) || ORDER_STATUS_LABELS[status]
+export function orderStatusLabel(
+	status: OrderStatus,
+	fulfilment?: Fulfilment
+): string {
+	return (
+		(fulfilment === "pickup" && PICKUP_STATUS_LABELS[status]) ||
+		ORDER_STATUS_LABELS[status]
+	)
 }
 
-export function orderActionLabel(status: OrderStatus, fulfilment?: Fulfilment): string {
-	return (fulfilment === "pickup" && PICKUP_ACTION_LABELS[status]) || ORDER_ACTION_LABELS[status]
+export function orderActionLabel(
+	status: OrderStatus,
+	fulfilment?: Fulfilment
+): string {
+	return (
+		(fulfilment === "pickup" && PICKUP_ACTION_LABELS[status]) ||
+		ORDER_ACTION_LABELS[status]
+	)
 }
 
 /** Where the order goes: "House C12", or "Pickup" when the customer collects it. */
@@ -91,7 +103,10 @@ export type OrderStep = {
 }
 
 /** What a step was: "Placed the order", "Picked up", "Prepared, sent out"... */
-export function orderStepLabel(step: OrderStep, fulfilment?: Fulfilment): string {
+export function orderStepLabel(
+	step: OrderStep,
+	fulfilment?: Fulfilment
+): string {
 	const pickup = fulfilment === "pickup"
 
 	return {
@@ -117,7 +132,9 @@ export function handlingLabel(
 	return {
 		pending: "Waiting to be picked up",
 		preparing: `Being prepared by ${by}`,
-		out_for_delivery: pickup ? `Ready to collect, set out by ${by}` : `Being delivered by ${by}`,
+		out_for_delivery: pickup
+			? `Ready to collect, set out by ${by}`
+			: `Being delivered by ${by}`,
 		delivered: pickup ? `Handed over by ${by}` : `Delivered by ${by}`,
 		cancelled: `Cancelled by ${by}`,
 	}[order.status]
@@ -132,8 +149,8 @@ export function minutesLabel(minutes: number): string {
 
 export type Order = {
 	id: string
-	kitchenId: string
-	kitchenName?: string | null
+	storeId: string
+	storeName?: string | null
 	number: number
 	reference: string
 	customerName: string
@@ -153,9 +170,9 @@ export type Order = {
 	serviceFee: number
 	total: number
 	items: OrderItem[]
-	/** Kitchen view only: who's handling the current status. */
+	/** Store view only: who's handling the current status. */
 	handledBy?: string | null
-	/** Kitchen view only: the steps so far, oldest first. */
+	/** Store view only: the steps so far, oldest first. */
 	steps?: OrderStep[]
 	/** New until picked up, picked up until prepared, prepared until delivered. */
 	waitMinutes?: number | null
@@ -166,7 +183,7 @@ export type Order = {
 }
 
 export type OrderListParams = {
-	kitchenId?: string
+	storeId?: string
 	/** "open", or a comma separated list of statuses. */
 	status?: string
 	search?: string

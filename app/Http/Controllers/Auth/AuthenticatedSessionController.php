@@ -123,7 +123,7 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * A path on this site ("/customer/kitchens/abc?checkout=1"), never another site
+     * A path on this site ("/customer/stores/abc?checkout=1"), never another site
      * ("//evil.test" or "/\evil.test", which browsers treat as one).
      */
     protected function isLocalPath(mixed $path): bool

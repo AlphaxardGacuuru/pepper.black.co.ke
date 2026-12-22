@@ -3,9 +3,9 @@
 namespace App\Http\Services;
 
 use App\Http\Resources\MenuItemResource;
-use App\Models\Kitchen;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -36,17 +36,17 @@ class MenuItemService extends Service
     }
 
     /**
-     * Menu items on the kitchens the user manages, in menu order, filtered
-     * by `kitchenId`, `search`, `menuCategoryId` and `isAvailable`.
+     * Menu items on the stores the user manages, in menu order, filtered
+     * by `storeId`, `search`, `menuCategoryId` and `isAvailable`.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
         $menuItems = MenuItem::query()
             ->accessibleBy($request->user())
-            ->with(["kitchen:id,name", "menuCategory:id,name"])
+            ->with(["store:id,name", "menuCategory:id,name"])
             ->when(
-                $request->filled("kitchenId") && $request->input("kitchenId") !== "All",
-                fn (Builder $query) => $query->where("kitchen_id", $request->input("kitchenId"))
+                $request->filled("storeId") && $request->input("storeId") !== "All",
+                fn (Builder $query) => $query->where("store_id", $request->input("storeId"))
             )
             ->when(
                 $request->filled("search"),
@@ -73,10 +73,10 @@ class MenuItemService extends Service
     /**
      * @return array{0: bool, 1: string, 2: MenuItem}
      */
-    public function store(Request $request, Kitchen $kitchen): array
+    public function store(Request $request, Store $store): array
     {
         $menuItem = new MenuItem;
-        $menuItem->kitchen_id = $kitchen->id;
+        $menuItem->store_id = $store->id;
         $this->fill($menuItem, $request);
         $this->placeInCategory($menuItem, $request);
         $this->attachImage($menuItem, $request);
@@ -116,7 +116,7 @@ class MenuItemService extends Service
     {
         $copy = DB::transaction(function() use ($menuItem): MenuItem {
             MenuItem::query()
-                ->where("kitchen_id", $menuItem->kitchen_id)
+                ->where("store_id", $menuItem->store_id)
                 ->where("menu_category_id", $menuItem->menu_category_id)
                 ->where("position", ">", $menuItem->position)
                 ->increment("position");
@@ -139,11 +139,11 @@ class MenuItemService extends Service
      *
      * @param  array<int, string>  $ids
      */
-    public function reorder(Kitchen $kitchen, ?MenuCategory $menuCategory, array $ids): void
+    public function reorder(Store $store, ?MenuCategory $menuCategory, array $ids): void
     {
         DB::transaction(fn () => collect($ids)
             ->values()
-            ->each(fn (string $id, int $position) => $kitchen
+            ->each(fn (string $id, int $position) => $store
                 ->menuItems()
                 ->whereKey($id)
                 ->update([
@@ -184,7 +184,7 @@ class MenuItemService extends Service
     }
 
     /**
-     * File the item under `menuCategoryId` (one of its kitchen's categories
+     * File the item under `menuCategoryId` (one of its store's categories
      * or subcategories), or else the top-level category named `category`
      * (made if it's new), at the end of it, unless it's already there.
      */
@@ -192,12 +192,12 @@ class MenuItemService extends Service
     {
         $menuCategory = match (true) {
             $request->filled("menuCategoryId") => MenuCategory::query()
-                ->where("kitchen_id", $menuItem->kitchen_id)
+                ->where("store_id", $menuItem->store_id)
                 ->findOrFail($request->input("menuCategoryId")),
             $request->has("menuCategoryId") => null,
             default => $this->menuCategoryService->resolve(
-                Kitchen::query()
-                    ->findOrFail($menuItem->kitchen_id),
+                Store::query()
+                    ->findOrFail($menuItem->store_id),
                 $request->input("category")
             ),
         };
@@ -208,7 +208,7 @@ class MenuItemService extends Service
 
         $menuItem->menu_category_id = $menuCategory?->id;
         $menuItem->position = MenuItem::query()
-            ->where("kitchen_id", $menuItem->kitchen_id)
+            ->where("store_id", $menuItem->store_id)
             ->where("menu_category_id", $menuCategory?->id)
             ->max("position") + 1;
     }

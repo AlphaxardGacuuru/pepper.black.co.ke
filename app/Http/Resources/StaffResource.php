@@ -21,7 +21,7 @@ class StaffResource extends JsonResource
                 "id" => $this->id,
                 "name" => $this->user->name,
                 "userId" => $this->user_id,
-                "kitchenId" => $this->kitchen_id,
+                "storeId" => $this->store_id,
             ];
         }
 
@@ -33,7 +33,7 @@ class StaffResource extends JsonResource
             "email" => $this->user->email,
             "phone" => $this->user->phone,
             "gender" => $this->user->gender,
-            "kitchenId" => $this->kitchen_id,
+            "storeId" => $this->store_id,
             "roles" => $this->roles,
             "roleNames" => $this->getRoleNames(),
             "permissions" => $this->getPermissionNames(),

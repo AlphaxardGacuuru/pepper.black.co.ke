@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { kes } from "@/components/kitchens/amounts"
+import { kes } from "@/components/stores/amounts"
 import OrderDetailsSheet from "@/components/orders/OrderDetailsSheet"
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge"
 import { useDebouncedValue } from "@/components/super/use-debounced-value"
@@ -25,7 +25,7 @@ const ALL = "all"
  * Every order, newest first, searchable by customer, house or number.
  * Clicking one shows who did what to it.
  */
-export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
+export default function OrderHistory({ storeId }: { storeId?: string }) {
 	const [searchQuery, setSearchQuery] = useState("")
 	const [status, setStatus] = useState(ALL)
 	const [date, setDate] = useState("")
@@ -36,7 +36,7 @@ export default function OrderHistory({ kitchenId }: { kitchenId?: string }) {
 	const search = useDebouncedValue(searchQuery)
 
 	const { data: orders, isLoading } = useOrders({
-		kitchenId,
+		storeId,
 		search,
 		status: status === ALL ? undefined : status,
 		date,

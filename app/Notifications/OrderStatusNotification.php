@@ -58,18 +58,18 @@ class OrderStatusNotification extends Notification implements ShouldQueue
 
     protected function statusLine(): string
     {
-        $kitchen = $this->order->kitchen->name;
+        $store = $this->order->store->name;
 
         return match ($this->order->status) {
-            Order::PREPARING => "{$kitchen} is preparing your order.",
+            Order::PREPARING => "{$store} is preparing your order.",
             Order::OUT_FOR_DELIVERY => $this->order->isPickup()
-                ? "Your order is ready. Collect it from {$kitchen} at {$this->order->kitchen->location}."
+                ? "Your order is ready. Collect it from {$store} at {$this->order->store->location}."
                 : "Your order is on its way to house {$this->order->house_number}.",
             Order::DELIVERED => $this->order->isPickup()
                 ? "You've collected your order. Enjoy your meal!"
                 : "Your order has been delivered. Enjoy your meal!",
-            Order::CANCELLED => "{$kitchen} cancelled your order. Call them on {$this->order->kitchen->phone} if you have any questions.",
-            default => "Your order is waiting for {$kitchen} to accept it.",
+            Order::CANCELLED => "{$store} cancelled your order. Call them on {$this->order->store->phone} if you have any questions.",
+            default => "Your order is waiting for {$store} to accept it.",
         };
     }
 
@@ -92,7 +92,7 @@ class OrderStatusNotification extends Notification implements ShouldQueue
     {
         return [
             "url" => $this->trackingPath(),
-            "from" => $this->order->kitchen->name,
+            "from" => $this->order->store->name,
             "message" => $this->statusLine(),
         ];
     }

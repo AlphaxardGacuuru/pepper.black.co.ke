@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Kitchen;
 use App\Models\MenuItem;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +19,7 @@ class MenuItemFactory extends Factory
     public function definition()
     {
         return [
-            "kitchen_id" => Kitchen::factory(),
+            "store_id" => Store::factory(),
             "name" => fake()->randomElement([
                 "Chapati",
                 "Pilau",

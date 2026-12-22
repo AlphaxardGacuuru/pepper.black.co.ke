@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\MenuCategories;
 
-use App\Models\Kitchen;
 use App\Models\MenuCategory;
+use App\Models\Store;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,20 +11,20 @@ use Illuminate\Foundation\Http\FormRequest;
 class StoreMenuCategoryRequest extends FormRequest
 {
     /**
-     * Only someone managing the kitchen adds to its menu.
+     * Only someone managing the store adds to its menu.
      */
     public function authorize(): bool
     {
-        $kitchen = $this->kitchen();
+        $store = $this->store();
 
-        return ! $kitchen || $this->user()
-            ->can("update", $kitchen);
+        return ! $store || $this->user()
+            ->can("update", $store);
     }
 
-    public function kitchen(): ?Kitchen
+    public function store(): ?Store
     {
-        return once(fn () => Kitchen::query()
-            ->find($this->input("kitchenId")));
+        return once(fn () => Store::query()
+            ->find($this->input("storeId")));
     }
 
     /**
@@ -37,7 +37,7 @@ class StoreMenuCategoryRequest extends FormRequest
     }
 
     /**
-     * A subcategory goes under one of the kitchen's top-level categories
+     * A subcategory goes under one of the store's top-level categories
      * (one level deep).
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -45,15 +45,15 @@ class StoreMenuCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "kitchenId" => ["required", "uuid", "exists:kitchens,id"],
+            "storeId" => ["required", "uuid", "exists:stores,id"],
             "parentId" => [
                 "nullable",
                 "uuid",
                 function(string $attribute, mixed $value, Closure $fail): void {
                     $parent = $this->parent();
 
-                    if (! $parent || $parent->kitchen_id !== $this->input("kitchenId") || $parent->parent_id) {
-                        $fail("Pick one of this kitchen's main categories.");
+                    if (! $parent || $parent->store_id !== $this->input("storeId") || $parent->parent_id) {
+                        $fail("Pick one of this store's main categories.");
                     }
                 },
             ],

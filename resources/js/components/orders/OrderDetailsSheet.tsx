@@ -8,7 +8,7 @@ import {
 	UserRound,
 	type LucideIcon,
 } from "lucide-react"
-import { kes } from "@/components/kitchens/amounts"
+import { kes } from "@/components/stores/amounts"
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge"
 import {
 	Sheet,
@@ -61,7 +61,10 @@ export default function OrderDetailsSheet({
 		[
 			["Waited", order?.waitMinutes],
 			["To prepare", order?.prepMinutes],
-			[order?.fulfilment === "pickup" ? "To collect" : "To deliver", order?.deliveryMinutes],
+			[
+				order?.fulfilment === "pickup" ? "To collect" : "To deliver",
+				order?.deliveryMinutes,
+			],
 		] as [string, number | null | undefined][]
 	).filter((entry): entry is [string, number] => typeof entry[1] === "number")
 
@@ -82,7 +85,7 @@ export default function OrderDetailsSheet({
 							</div>
 							<SheetDescription>
 								Placed {orderTime(order.createdAt)}
-								{order.kitchenName && ` · ${order.kitchenName}`}
+								{order.storeName && ` · ${order.storeName}`}
 							</SheetDescription>
 							<p className="flex items-center gap-1 text-sm font-medium">
 								<UserRound className="size-4 shrink-0 text-primary" />
@@ -118,7 +121,8 @@ export default function OrderDetailsSheet({
 								<p className="flex justify-between gap-2 border-t pt-2 font-semibold">
 									<span>
 										Total ·{" "}
-										{PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}
+										{PAYMENT_METHOD_LABELS[order.paymentMethod] ??
+											order.paymentMethod}
 										{order.isPaid ? ", paid" : ", not paid"}
 									</span>
 									<span className="tabular-nums">{kes(order.total)}</span>

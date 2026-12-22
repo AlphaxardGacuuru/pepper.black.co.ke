@@ -15,7 +15,7 @@ return new class extends Migration
     {
         Schema::create('orders', function(Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('kitchen_id')
+            $table->foreignUuid('store_id')
                 ->constrained()
                 ->onUpdate('cascade')
                 ->onDelete('cascade');
@@ -53,9 +53,9 @@ return new class extends Migration
             }
             $table->timestamps();
 
-            $table->unique(['kitchen_id', 'number']);
-            $table->index(['kitchen_id', 'status']);
-            $table->index(['kitchen_id', 'delivered_at']);
+            $table->unique(['store_id', 'number']);
+            $table->index(['store_id', 'status']);
+            $table->index(['store_id', 'delivered_at']);
         });
 
         Schema::create('order_items', function(Blueprint $table) {

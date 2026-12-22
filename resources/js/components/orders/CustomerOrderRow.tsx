@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react"
-import { kes } from "@/components/kitchens/amounts"
+import { kes } from "@/components/stores/amounts"
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge"
 import { Link } from "@/components/ui/link"
 import { orderTime, type Order } from "@/queries/orders"
@@ -28,7 +28,7 @@ export default function CustomerOrderRow({ order }: { order: Order }) {
 					</div>
 				))}
 				<p className="truncate text-sm text-muted-foreground">
-					{order.kitchenName}
+					{order.storeName}
 				</p>
 				<div className="flex items-center justify-between gap-3">
 					<p className="truncate text-xs text-muted-foreground">

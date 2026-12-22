@@ -8,7 +8,7 @@ import {
 const ONE_WEEK = 1000 * 60 * 60 * 24 * 7
 
 /** Bump when the shape of a persisted response changes. */
-const CACHE_VERSION = "v3"
+const CACHE_VERSION = "v4"
 
 /**
  * Every page's data is saved to localStorage, so revisiting a page (even

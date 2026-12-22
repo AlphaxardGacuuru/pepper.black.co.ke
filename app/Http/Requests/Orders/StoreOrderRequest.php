@@ -2,16 +2,16 @@
 
 namespace App\Http\Requests\Orders;
 
-use App\Models\Kitchen;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\Store;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * A signed-in customer's order from a kitchen's public menu. Who they are
+ * A signed-in customer's order from a store's public menu. Who they are
  * and where to deliver come with each order, since a house number changes.
  */
 class StoreOrderRequest extends FormRequest
@@ -21,9 +21,9 @@ class StoreOrderRequest extends FormRequest
         return true;
     }
 
-    public function kitchen(): Kitchen
+    public function store(): Store
     {
-        return once(fn () => Kitchen::findForCustomers($this->route("kitchen")));
+        return once(fn () => Store::findForCustomers($this->route("store")));
     }
 
     /**
@@ -70,7 +70,7 @@ class StoreOrderRequest extends FormRequest
     }
 
     /**
-     * The kitchen must be taking orders and offer the chosen delivery or
+     * The store must be taking orders and offer the chosen delivery or
      * pickup, and every item must be on its menu and available right now.
      *
      * @return array<int, callable>
@@ -83,20 +83,20 @@ class StoreOrderRequest extends FormRequest
                     return;
                 }
 
-                if (! $this->kitchen()->isOpenNow()) {
-                    $validator->errors()->add("items", $this->kitchen()->name . " isn't taking orders right now.");
+                if (! $this->store()->isOpenNow()) {
+                    $validator->errors()->add("items", $this->store()->name . " isn't taking orders right now.");
 
                     return;
                 }
 
-                if (! in_array($this->input("fulfilment"), $this->kitchen()->fulfilments(), true)) {
-                    $validator->errors()->add("fulfilment", $this->kitchen()->name . " doesn't offer " . $this->input("fulfilment") . ".");
+                if (! in_array($this->input("fulfilment"), $this->store()->fulfilments(), true)) {
+                    $validator->errors()->add("fulfilment", $this->store()->name . " doesn't offer " . $this->input("fulfilment") . ".");
 
                     return;
                 }
 
                 $availableIds = MenuItem::query()
-                    ->where("kitchen_id", $this->kitchen()->id)
+                    ->where("store_id", $this->store()->id)
                     ->available()
                     ->whereIn("id", collect($this->input("items"))->pluck("menuItemId"))
                     ->pluck("id");

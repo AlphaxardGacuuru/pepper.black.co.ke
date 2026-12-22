@@ -5,7 +5,7 @@ import InviteStaffButton from "@/components/staff/InviteStaffButton"
 import StaffForm, { type StaffFormValues } from "@/components/staff/StaffForm"
 import Axios from "@/lib/axios"
 import toast from "@/lib/toast"
-import { errorMessage } from "@/queries/kitchens"
+import { errorMessage } from "@/queries/stores"
 
 export default function StaffCreatePage() {
 	const navigate = useNavigate()

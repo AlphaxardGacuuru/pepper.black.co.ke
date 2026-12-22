@@ -119,14 +119,14 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
      * Relationships
      */
 
-    public function kitchens()
+    public function stores()
     {
-        return $this->hasMany(Kitchen::class);
+        return $this->hasMany(Store::class);
     }
 
-    public function userKitchens()
+    public function userStores()
     {
-        return $this->hasMany(UserKitchen::class);
+        return $this->hasMany(UserStore::class);
     }
 
     public function supportTickets()
@@ -164,7 +164,7 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
     /**
      * Determine whether this user may use the global data scope in the
      * current portal. The admin portal always shows the user's own
-     * kitchens and the customer portal their own orders and tickets, even
+     * stores and the customer portal their own orders and tickets, even
      * to the Super Admin.
      */
     public function isSuperAdminForPortal(?string $portal = null): bool
@@ -175,12 +175,12 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
     }
 
     /**
-     * Whether the user owns a kitchen or is staff on one.
+     * Whether the user owns a store or is staff on one.
      */
-    public function managesKitchen(): bool
+    public function managesStore(): bool
     {
-        return $this->kitchens()->exists()
-            || $this->userKitchens()->exists();
+        return $this->stores()->exists()
+            || $this->userStores()->exists();
     }
 
     /*
@@ -188,12 +188,12 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
      */
 
     /**
-     * Owns a kitchen or works in one, so the kitchen (admin) notifications
+     * Owns a store or works in one, so the store (admin) notifications
      * are theirs; everyone else gets the customer ones.
      */
-    public function managesAKitchen(): bool
+    public function managesAStore(): bool
     {
-        return $this->kitchens()->exists() || $this->userKitchens()->exists();
+        return $this->stores()->exists() || $this->userStores()->exists();
     }
 
     /**
@@ -203,7 +203,7 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
      */
     public function notificationCategories(): array
     {
-        $portal = $this->managesAKitchen() ? 'admin' : 'customer';
+        $portal = $this->managesAStore() ? 'admin' : 'customer';
 
         return collect(NotificationCategory::cases())
             ->filter(fn (NotificationCategory $category) => $category->portal() === $portal)

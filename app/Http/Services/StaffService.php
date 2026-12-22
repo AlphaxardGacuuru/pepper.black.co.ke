@@ -3,10 +3,10 @@
 namespace App\Http\Services;
 
 use App\Http\Resources\StaffResource;
-use App\Models\Kitchen;
 use App\Models\Role;
+use App\Models\Store;
 use App\Models\User;
-use App\Models\UserKitchen;
+use App\Models\UserStore;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +56,7 @@ class StaffService extends Service
     /**
      * Users whose name, email or phone matches, for adding as staff. Only
      * enough to recognise them: the name, a masked email and the avatar,
-     * so kitchen owners can't collect customers' contacts.
+     * so store owners can't collect customers' contacts.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -101,12 +101,12 @@ class StaffService extends Service
      */
     public function store($request)
     {
-        $kitchen = Kitchen::query()
+        $store = Store::query()
             ->accessibleBy($request->user())
-            ->find($request->kitchenId);
+            ->find($request->storeId);
 
-        if (! $kitchen) {
-            return [false, "Pick one of your kitchens", "", 422];
+        if (! $store) {
+            return [false, "Pick one of your stores", "", 422];
         }
 
         $staffQuery = $request->filled("userId")
@@ -127,8 +127,8 @@ class StaffService extends Service
             $staff = $staffQuery->first();
 
             // Check if staff Already Exists
-            $staffExists = UserKitchen::where("user_id", $staff->id)
-                ->where("kitchen_id", $request->kitchenId)
+            $staffExists = UserStore::where("user_id", $staff->id)
+                ->where("store_id", $request->storeId)
                 ->exists();
 
             if ($staffExists) {
@@ -139,13 +139,13 @@ class StaffService extends Service
         $saved = DB::transaction(function() use ($request, $staff) {
             $saved = $staff->save();
 
-            $userKitchen = new UserKitchen;
-            $userKitchen->user_id = $staff->id;
-            $userKitchen->kitchen_id = $request->kitchenId;
-            $userKitchen->type = "staff";
-            $userKitchen->save();
+            $userStore = new UserStore;
+            $userStore->user_id = $staff->id;
+            $userStore->store_id = $request->storeId;
+            $userStore->type = "staff";
+            $userStore->save();
 
-            $userKitchen->syncRoles($request->userRoles);
+            $userStore->syncRoles($request->userRoles);
 
             return $saved;
         });
@@ -183,12 +183,12 @@ class StaffService extends Service
             $staff->user->password = Hash::make($request->input("email"));
         }
 
-        if ($request->filled("kitchenId")) {
-            Kitchen::query()
+        if ($request->filled("storeId")) {
+            Store::query()
                 ->accessibleBy($request->user())
-                ->findOrFail($request->kitchenId);
+                ->findOrFail($request->storeId);
 
-            $staff->kitchen_id = $request->kitchenId;
+            $staff->store_id = $request->storeId;
         }
 
         if ($request->filled("userRoles")) {
@@ -217,16 +217,16 @@ class StaffService extends Service
     }
 
     /**
-     * Staff on the kitchens the current user owns or is staff on (every
-     * kitchen's staff for the Super Admin).
+     * Staff on the stores the current user owns or is staff on (every
+     * store's staff for the Super Admin).
      *
-     * @return Builder<UserKitchen>
+     * @return Builder<UserStore>
      */
     protected function accessibleStaff(): Builder
     {
-        return UserKitchen::query()
+        return UserStore::query()
             ->where("type", "staff")
-            ->whereIn("kitchen_id", Kitchen::query()
+            ->whereIn("store_id", Store::query()
                 ->accessibleBy(auth("sanctum")->user())
                 ->select("id"));
     }
@@ -235,21 +235,21 @@ class StaffService extends Service
      * Search
      */
     /**
-     * @param  Builder<UserKitchen>  $query
-     * @return Builder<UserKitchen>
+     * @param  Builder<UserStore>  $query
+     * @return Builder<UserStore>
      */
     public function search(Builder $query, Request $request): Builder
     {
-        if ($request->filled("kitchenId")) {
-            $kitchenIds = explode(",", (string) $request->input("kitchenId"));
+        if ($request->filled("storeId")) {
+            $storeIds = explode(",", (string) $request->input("storeId"));
 
-            if (! in_array("All", $kitchenIds, true)) {
-                $query->whereIn("kitchen_id", $kitchenIds);
+            if (! in_array("All", $storeIds, true)) {
+                $query->whereIn("store_id", $storeIds);
             }
         }
 
         if ($request->filled("idAndName")) {
-            $query = $query->select("id", "user_id", "kitchen_id")->with("user:id,name");
+            $query = $query->select("id", "user_id", "store_id")->with("user:id,name");
         }
 
         $roleId = $request->roleId;

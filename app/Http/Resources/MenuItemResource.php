@@ -18,8 +18,8 @@ class MenuItemResource extends JsonResource
     {
         return [
             "id" => $this->id,
-            "kitchenId" => $this->kitchen_id,
-            "kitchenName" => $this->whenLoaded("kitchen", fn () => $this->kitchen?->name),
+            "storeId" => $this->store_id,
+            "storeName" => $this->whenLoaded("store", fn () => $this->store?->name),
             "name" => $this->name,
             "menuCategoryId" => $this->menu_category_id,
             "category" => $this->menuCategory?->name,

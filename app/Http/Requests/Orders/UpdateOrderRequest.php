@@ -9,13 +9,13 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The kitchen moves an order along (`status`) or records payment (`paid`,
+ * The store moves an order along (`status`) or records payment (`paid`,
  * optionally with how it was paid).
  */
 class UpdateOrderRequest extends FormRequest
 {
     /**
-     * Whoever manages the order's kitchen (OrderPolicy::update()).
+     * Whoever manages the order's store (OrderPolicy::update()).
      */
     public function authorize(): bool
     {
@@ -26,7 +26,7 @@ class UpdateOrderRequest extends FormRequest
     public function order(): Order
     {
         return once(fn () => Order::query()
-            ->with("kitchen")
+            ->with("store")
             ->findOrFail($this->route("order")));
     }
 
@@ -44,7 +44,7 @@ class UpdateOrderRequest extends FormRequest
 
     /**
      * Orders only move forward: pending → preparing → out for delivery →
-     * delivered, or cancelled before they leave the kitchen.
+     * delivered, or cancelled before they leave the store.
      *
      * @return array<int, callable>
      */

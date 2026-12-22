@@ -36,7 +36,7 @@ class CustomerService extends Service
                 ->where("status", "!=", Order::CANCELLED)
                 ->sum("total"),
             "recentOrders" => OrderResource::collection($orders()
-                ->with(["orderItems", "kitchen:id,name"])
+                ->with(["orderItems", "store:id,name"])
                 ->orderByDesc("created_at")
                 ->limit(5)
                 ->get()),
@@ -55,7 +55,7 @@ class CustomerService extends Service
 
         $orders = Order::query()
             ->placedBy($request->user())
-            ->with(["orderItems", "kitchen:id,name"])
+            ->with(["orderItems", "store:id,name"])
             ->when(
                 $statuses->contains("open"),
                 fn (Builder $query) => $query->open(),

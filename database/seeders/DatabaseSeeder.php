@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
                 RoleSeeder::class,
                 AdminUserSeeder::class,
                 UserSeeder::class,
-                KitchenSeeder::class,
+                StoreSeeder::class,
             ]);
         }
     }

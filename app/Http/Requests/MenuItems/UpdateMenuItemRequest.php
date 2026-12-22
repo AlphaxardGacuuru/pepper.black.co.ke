@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdateMenuItemRequest extends FormRequest
 {
     /**
-     * Whoever manages the item's kitchen (MenuItemPolicy::update()).
+     * Whoever manages the item's store (MenuItemPolicy::update()).
      */
     public function authorize(): bool
     {

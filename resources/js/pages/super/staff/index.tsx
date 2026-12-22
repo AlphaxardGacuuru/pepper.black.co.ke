@@ -1,7 +1,7 @@
 import StaffList from "@/components/staff/StaffList"
 import { Head } from "@/lib/spa"
 
-/** Every kitchen's staff across the platform (super portal scope). */
+/** Every store's staff across the platform (super portal scope). */
 export default function SuperStaffIndexPage() {
 	return (
 		<>

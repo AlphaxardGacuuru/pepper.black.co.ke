@@ -1,12 +1,12 @@
 import StaffList from "@/components/staff/StaffList"
 import { useApp } from "@/contexts/AppContext"
-import { kitchenFilter } from "@/queries/kitchens"
+import { storeFilter } from "@/queries/stores"
 
 export default function StaffIndexPage() {
-	const { selectedKitchenId } = useApp()
-	const kitchenId = kitchenFilter(selectedKitchenId)
+	const { selectedStoreId } = useApp()
+	const storeId = storeFilter(selectedStoreId)
 
-	return <StaffList kitchenId={kitchenId} />
+	return <StaffList storeId={storeId} />
 }
 
 StaffIndexPage.layout = {
