@@ -183,7 +183,7 @@ export default function OrderCard({
 								title={`Cancel ${order.reference}?`}
 								description={`${order.customerName} is emailed if they left an email. Call them on ${order.customerPhone} to explain.`}
 								confirmText="Cancel order"
-								variant="outline"
+								variant="secondary"
 								size="default"
 								disabled={updateOrder.isPending}
 								onConfirm={() => moveTo("cancelled")}>

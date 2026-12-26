@@ -201,7 +201,7 @@ export default function LucideIconPicker({
 										<div className="flex items-center gap-1">
 											<Button
 												type="button"
-												variant="outline"
+												variant="secondary"
 												size="sm"
 												onClick={() => setPage((prev) => Math.max(1, prev - 1))}
 												disabled={page === 1}
@@ -210,7 +210,7 @@ export default function LucideIconPicker({
 											</Button>
 											<Button
 												type="button"
-												variant="outline"
+												variant="secondary"
 												size="sm"
 												onClick={() =>
 													setPage((prev) => Math.min(totalPages, prev + 1))

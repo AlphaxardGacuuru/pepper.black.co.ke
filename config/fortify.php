@@ -146,7 +146,9 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
-        Features::emailVerification(),
+        // Verification links are registered in routes/auth.php instead, so they
+        // work without signing in.
+        // Features::emailVerification(),
     ],
 
 ];

@@ -18,6 +18,16 @@ class OnboardingService extends Service
     }
 
     /**
+     * Only ever called from the browser's own `appinstalled` event or an
+     * accepted install prompt, so the super admin's "Installed" column can
+     * trust it as a real install.
+     */
+    public function recordPwaInstalled(): User
+    {
+        return $this->markStepDone('pwaInstalledAt');
+    }
+
+    /**
      * Record when an onboarding step was finished. Steps can finish moments
      * apart in separate requests, so the key is set in one atomic UPDATE
      * (leaving every other settings key alone) instead of a read, merge and

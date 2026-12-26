@@ -16,8 +16,8 @@ import {
 	markPermissionsStepResolved,
 	usePwaInstallStepResolved,
 } from "@/hooks/use-onboarding-sequence"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
+import { isMobileDevice } from "@/lib/device"
 import { usePushNotifications } from "@/hooks/use-push-notifications"
 import OnboardingController from "@/actions/App/Http/Controllers/OnboardingController"
 import Axios from "@/lib/axios"
@@ -30,7 +30,6 @@ export default function PermissionsOnboardingModal() {
 	const queryClient = useQueryClient()
 	const { isSupported, permission, subscribe } = usePushNotifications()
 	const pwaInstallStepResolved = usePwaInstallStepResolved()
-	const isMobile = useIsMobile()
 	const { isInstalled } = usePwaInstall()
 
 	const [open, setOpen] = useState(false)
@@ -64,10 +63,10 @@ export default function PermissionsOnboardingModal() {
 			return
 		}
 
-		// Desktop web and the installed app only. On a phone's browser it's
-		// skipped without being marked done, so it still asks once they open
-		// the installed app.
-		if (isMobile && !isInstalled) {
+		// Desktop web and the installed app only. On a phone or tablet's
+		// browser it's skipped without being marked done, so it still asks
+		// once they open the installed app.
+		if (isMobileDevice() && !isInstalled) {
 			setOpen(false)
 			markPermissionsStepResolved()
 			return
@@ -95,7 +94,6 @@ export default function PermissionsOnboardingModal() {
 		isSupported,
 		permission,
 		pwaInstallStepResolved,
-		isMobile,
 		isInstalled,
 	])
 
@@ -157,7 +155,7 @@ export default function PermissionsOnboardingModal() {
 					<DialogFooter className="sm:justify-center">
 						<Button
 							type="button"
-							variant="outline"
+							variant="secondary"
 							disabled={processing}
 							onClick={handleSkip}>
 							Not now

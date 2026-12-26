@@ -32,7 +32,7 @@ export default function MenuIndexPage() {
 					</p>
 					<Link
 						href="/admin/stores/create"
-						variant="solid"
+						variant="outline"
 						size="sm"
 						text="Add store"
 					/>

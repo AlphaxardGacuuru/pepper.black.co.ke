@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import type { ChangeEvent } from "react"
 import Axios from "@/lib/axios"
+import { useRecordInstallOnLaunch } from "@/hooks/use-pwa-install"
 import { useSyncPushSubscription } from "@/hooks/use-push-notifications"
 import { AUTH_QUERY, clearAuth, isUnauthenticated } from "@/middleware/auth"
 import type {
@@ -227,6 +228,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 	}, [authError, router])
 
 	useSyncPushSubscription(auth?.id)
+	useRecordInstallOnLaunch(auth?.id, auth?.settings?.pwaInstalledAt)
 
 	useEffect(() => {
 		setLocalStorage("selectedStoreId", selectedStoreId)

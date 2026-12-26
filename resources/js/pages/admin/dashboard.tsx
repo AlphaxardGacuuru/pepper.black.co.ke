@@ -38,7 +38,7 @@ export default function DashboardPage() {
 					</div>
 					<Link
 						href="/admin/stores/create"
-						variant="solid"
+						variant="outline"
 						icon={<Plus className="size-4" />}
 						text="Add your store"
 					/>

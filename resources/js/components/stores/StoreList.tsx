@@ -211,7 +211,7 @@ export default function StoreList() {
 			<div className="flex justify-end">
 				<Link
 					href="/admin/stores/create"
-					variant="solid"
+					variant="outline"
 					size="sm"
 					icon={<Plus className="size-4" />}
 					text="Add store"
@@ -245,7 +245,7 @@ export default function StoreList() {
 						</div>
 						<Link
 							href="/admin/stores/create"
-							variant="solid"
+							variant="outline"
 							size="sm"
 							icon={<Plus className="size-4" />}
 							text="Add your store"

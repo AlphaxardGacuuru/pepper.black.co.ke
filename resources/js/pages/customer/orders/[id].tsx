@@ -227,7 +227,7 @@ export default function OrderTrackingPage({ id }: { id: string }) {
 					</a>
 					<Link
 						href={`/customer/stores/${order.store.id}`}
-						variant="solid"
+						variant="outline"
 						text="Order again"
 					/>
 				</div>

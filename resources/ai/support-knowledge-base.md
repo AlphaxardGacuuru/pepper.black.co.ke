@@ -15,6 +15,7 @@ Black Pepper is a Kenyan app for kiosks, cafés and small food shops. A store pu
 
 - Settings (from the menu under your name) has these pages: Profile (name, email, delete account), Security (password and two-factor authentication), Appearance (Light, Dark or System), Notifications (push on this device, and where each notification arrives) and Referrals.
 - Changing your email in Settings > Profile means verifying the new address: "Click here to resend the verification email." sends a new link.
+- The link in the verification email works in any browser, signed in or not, including on a phone. If it says the link has expired or isn't valid, they should sign in and resend it from Settings > Profile.
 - Deleting your account (Settings > Profile > Delete account) is permanent and asks for your password (Google accounts: set one first with "Forgot password?"). It also deletes any stores you own, with their menus and orders. If it still doesn't work, hand the conversation to the support team.
 
 ## Stores

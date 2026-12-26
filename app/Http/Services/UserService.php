@@ -30,6 +30,7 @@ class UserService extends Service
         $query = $this->search($query, $request);
 
         $users = $query
+            ->withCount("pushSubscriptions")
             ->orderby("id", "DESC")
             ->paginate();
 

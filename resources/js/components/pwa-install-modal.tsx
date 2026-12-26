@@ -10,9 +10,9 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { markPwaInstallStepResolved } from "@/hooks/use-onboarding-sequence"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
+import { isMobileDevice } from "@/lib/device"
 import toast from "@/lib/toast"
 
 let hasPromptedForPwaInstallThisVisit = false
@@ -24,7 +24,6 @@ let hasPromptedForPwaInstallThisVisit = false
 const INSTALL_PROMPT_GRACE_MS = 2000
 
 export default function PwaInstallModal() {
-	const isMobile = useIsMobile()
 	const { canInstall, install, isInstalled } = usePwaInstall()
 
 	const [open, setOpen] = useState(false)
@@ -35,7 +34,7 @@ export default function PwaInstallModal() {
 			return
 		}
 
-		if (isInstalled || !isMobile) {
+		if (isInstalled || !isMobileDevice()) {
 			hasPromptedForPwaInstallThisVisit = true
 			markPwaInstallStepResolved()
 			return
@@ -55,7 +54,7 @@ export default function PwaInstallModal() {
 		}, INSTALL_PROMPT_GRACE_MS)
 
 		return () => clearTimeout(timeout)
-	}, [isMobile, canInstall, isInstalled])
+	}, [canInstall, isInstalled])
 
 	async function handleInstall() {
 		setProcessing(true)
@@ -104,7 +103,7 @@ export default function PwaInstallModal() {
 				<DialogFooter className="sm:justify-center">
 					<Button
 						type="button"
-						variant="outline"
+						variant="secondary"
 						disabled={processing}
 						onClick={handleSkip}>
 						Not now

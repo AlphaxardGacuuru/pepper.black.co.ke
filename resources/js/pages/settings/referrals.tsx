@@ -62,7 +62,7 @@ function ReferralLink({ link }: { link: string }) {
 			<div className="grid grid-cols-2 gap-2">
 				<Button
 					type="button"
-					variant="outline"
+					variant="secondary"
 					onClick={() => void handleCopy()}
 					className={cn(!canShare && "col-span-2")}>
 					{copiedText === link ? (
@@ -179,7 +179,7 @@ export default function Referrals() {
 						<p>We couldn't load your referrals.</p>
 						<Button
 							type="button"
-							variant="outline"
+							variant="secondary"
 							size="sm"
 							onClick={() => void refetch()}>
 							Try again

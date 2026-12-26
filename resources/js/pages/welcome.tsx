@@ -197,7 +197,7 @@ export default function Welcome() {
 					{auth ? (
 						<Link
 							href="/admin/dashboard"
-							variant="solid"
+							variant="outline"
 							size="sm"
 							text="Dashboard"
 						/>
@@ -211,7 +211,7 @@ export default function Welcome() {
 							/>
 							<Link
 								href="/register"
-								variant="solid"
+								variant="outline"
 								size="sm"
 								text="Get started"
 							/>
@@ -238,7 +238,7 @@ export default function Welcome() {
 					<div className="flex flex-wrap gap-3">
 						<Link
 							href="/customer/dashboard"
-							variant="solid"
+							variant="outline"
 							size="lg">
 							View stores
 							<ArrowRight className="size-4" />

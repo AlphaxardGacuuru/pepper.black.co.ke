@@ -62,7 +62,7 @@ export default function RoleList({ manage = false, basePath }: Props) {
 						{manage && (
 							<Link
 								href={`${basePath}/create`}
-								variant="solid"
+								variant="outline"
 								size="sm">
 								<Plus className="size-4" />
 								Add role

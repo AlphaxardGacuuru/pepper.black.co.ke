@@ -17,7 +17,7 @@ type Props = {
 	description: string
 	confirmText: string
 	onConfirm: () => void
-	variant?: "destructive" | "secondary" | "outline"
+	variant?: "destructive" | "secondary"
 	size?: "sm" | "default" | "icon"
 	disabled?: boolean
 	"aria-label"?: string
@@ -58,7 +58,7 @@ export default function ConfirmButton({
 					</DialogClose>
 					<DialogClose asChild>
 						<Button
-							variant={variant === "outline" ? "default" : variant}
+							variant={variant === "secondary" ? "default" : variant}
 							onClick={onConfirm}>
 							{confirmText}
 						</Button>

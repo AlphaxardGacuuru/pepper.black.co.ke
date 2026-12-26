@@ -2,6 +2,7 @@ import { isAxiosError } from "axios"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Axios from "@/lib/axios"
 import type { SupportTicket, SupportTicketStatus } from "@/queries/support"
+import type { UserSettings } from "@/types/auth"
 
 /** Laravel paginator meta (resource collections and the hand-built ones). */
 export type PageMeta = {
@@ -55,6 +56,9 @@ export type SuperUser = {
 	accountType: string | null
 	emailVerifiedAt: string | null
 	roleNames: RoleNamesEntry[]
+	settings: UserSettings | null
+	pushSubscriptionsCount: number
+	emailNotifications: string[]
 	createdAt: string
 }
 

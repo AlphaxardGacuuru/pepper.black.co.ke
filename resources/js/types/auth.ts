@@ -1,5 +1,6 @@
 export type UserSettings = {
     permissionsOnboardedAt?: string;
+    pwaInstalledAt?: string;
     [key: string]: unknown;
 };
 

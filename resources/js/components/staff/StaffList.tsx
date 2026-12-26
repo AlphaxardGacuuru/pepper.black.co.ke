@@ -131,7 +131,7 @@ export default function StaffList({
 							<InviteStaffButton />
 							<Link
 								href={`${basePath}/create`}
-								variant="solid"
+								variant="outline"
 								size="sm">
 								<Plus className="size-4" />
 								Add staff

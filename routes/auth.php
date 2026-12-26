@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -37,6 +38,16 @@ Route::get('two-factor-challenge', fn () => view('app'))
     ->name('two-factor.login');
 
 Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'store']);
+
+// The verification email's link verifies on its own (see
+// EmailVerificationPromptController), so neither route needs a signed-in
+// browser. They replace Fortify's, which did.
+Route::get('email/verify', fn () => view('app'))
+    ->name('verification.notice');
+
+Route::get('email/verify/{id}/{hash}', EmailVerificationPromptController::class)
+    ->middleware('throttle:6,1')
+    ->name('verification.verify');
 
 Route::middleware('auth:sanctum')->group(function() {
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])

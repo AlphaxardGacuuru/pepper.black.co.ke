@@ -94,7 +94,7 @@ export default function CustomerOrdersIndexPage() {
 					{lastPage > 1 && (
 						<div className="flex items-center justify-between gap-2 px-2 pb-1">
 							<Button
-								variant="outline"
+								variant="secondary"
 								size="sm"
 								disabled={page <= 1}
 								onClick={() => setPage(page - 1)}>
@@ -104,7 +104,7 @@ export default function CustomerOrdersIndexPage() {
 								Page {page} of {lastPage}
 							</span>
 							<Button
-								variant="outline"
+								variant="secondary"
 								size="sm"
 								disabled={page >= lastPage}
 								onClick={() => setPage(page + 1)}>

@@ -107,6 +107,7 @@ Route::middleware('auth:sanctum')->group(function() {
     Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy']);
     Route::post('onboarding/permissions', [OnboardingController::class, 'completePermissions']);
     Route::post('onboarding/referral', [OnboardingController::class, 'completeReferral']);
+    Route::post('onboarding/pwa-installed', [OnboardingController::class, 'recordPwaInstalled']);
 
 });
 

@@ -30,4 +30,13 @@ class OnboardingController extends Controller
             'data' => UserResource::make($user),
         ]);
     }
+
+    public function recordPwaInstalled(): JsonResponse
+    {
+        $user = $this->service->recordPwaInstalled();
+
+        return response()->json([
+            'data' => UserResource::make($user),
+        ]);
+    }
 }
