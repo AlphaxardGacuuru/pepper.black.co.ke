@@ -13,6 +13,9 @@ export type FoundUser = {
 	/** Masked, e.g. "wa•••@gmail.com". */
 	email: string
 	avatar: string | null
+	/** Whether their account has these yet, so the form asks for the rest. */
+	hasPhone: boolean
+	hasGender: boolean
 }
 
 /**

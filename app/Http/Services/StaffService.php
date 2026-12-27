@@ -80,6 +80,9 @@ class StaffService extends Service
                 "name" => $user->name,
                 "email" => self::maskEmail($user->email),
                 "avatar" => $user->avatar,
+                // Whether the form asks for them, without revealing them.
+                "hasPhone" => filled($user->phone),
+                "hasGender" => filled($user->gender),
             ])
             ->all();
     }
@@ -134,6 +137,13 @@ class StaffService extends Service
             if ($staffExists) {
                 return [false, "Staff Already Exists", "", 422];
             }
+
+            // Sign-up doesn't ask for a phone or gender, so fill in what their
+            // account lacks, never overwriting what they gave themselves.
+            $staff->forceFill(collect($request->only(["phone", "gender"]))
+                ->filter()
+                ->filter(fn ($value, $key) => blank($staff->{$key}))
+                ->all());
         }
 
         $saved = DB::transaction(function() use ($request, $staff) {

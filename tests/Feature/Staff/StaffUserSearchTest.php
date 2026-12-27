@@ -78,6 +78,45 @@ class StaffUserSearchTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_adding_an_existing_user_fills_in_only_what_their_account_lacks(): void
+    {
+        $owner = $this->owner();
+        $store = $this->storeFor($owner);
+        $signedUp = User::factory()->create(['name' => 'Wanjiru Kamau', 'phone' => null, 'gender' => null]);
+        $complete = User::factory()->create(['phone' => '0711111111', 'gender' => 'female']);
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/staff/users?search=wanj')
+            ->assertOk()
+            ->assertJsonPath('data.0.hasPhone', false)
+            ->assertJsonPath('data.0.hasGender', false);
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/staff', [
+                'userId' => $signedUp->id,
+                'phone' => '0722222222',
+                'gender' => 'female',
+                'storeId' => $store->id,
+                'userRoles' => [],
+            ])
+            ->assertOk();
+
+        // Typed in by email: their own phone and gender stay.
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/staff', [
+                'name' => 'Someone Else',
+                'email' => $complete->email,
+                'phone' => '0733333333',
+                'gender' => 'male',
+                'storeId' => $store->id,
+                'userRoles' => [],
+            ])
+            ->assertOk();
+
+        $this->assertSame(['0722222222', 'female'], [$signedUp->fresh()->phone, $signedUp->fresh()->gender]);
+        $this->assertSame(['0711111111', 'female'], [$complete->fresh()->phone, $complete->fresh()->gender]);
+    }
+
     public function test_an_owner_cannot_make_staff_a_super_admin(): void
     {
         $owner = $this->owner();

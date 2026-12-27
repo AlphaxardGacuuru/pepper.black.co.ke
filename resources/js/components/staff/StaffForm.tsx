@@ -155,12 +155,15 @@ export default function StaffForm({
 			<div className="grid gap-4 sm:grid-cols-2">
 				{!pickedUser && (
 					<>
+						{/* Name Start */}
 						<Input
 							label="Name"
 							value={name}
 							onChange={(event) => setName(event.target.value)}
 							required
 						/>
+						{/* Name End */}
+						{/* Email Start */}
 						<Input
 							label="Email"
 							type="email"
@@ -168,13 +171,26 @@ export default function StaffForm({
 							onChange={(event) => setEmail(event.target.value)}
 							required
 						/>
+						{/* Email End */}
+					</>
+				)}
+				{/* A picked account is only asked for what it lacks. */}
+				{!pickedUser?.hasPhone && (
+					<>
+						{/* Phone Start */}
 						<Input
-							label="Phone"
+							label="Phone (e.g. 0712345678)"
 							type="tel"
 							value={phone}
 							onChange={(event) => setPhone(event.target.value)}
 							required
 						/>
+						{/* Phone End */}
+					</>
+				)}
+				{!pickedUser?.hasGender && (
+					<>
+						{/* Gender Start */}
 						<SelectField
 							label="Gender"
 							value={gender}
@@ -183,6 +199,7 @@ export default function StaffForm({
 							<SelectItem value="male">Male</SelectItem>
 							<SelectItem value="female">Female</SelectItem>
 						</SelectField>
+						{/* Gender End */}
 					</>
 				)}
 				<SelectField

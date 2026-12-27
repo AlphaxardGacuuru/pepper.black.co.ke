@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import StaffForm, { type StaffFormValues } from "@/components/staff/StaffForm"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -18,9 +18,10 @@ type StaffResponse = {
 
 export default function StaffEditPage({ id }: { id: string }) {
 	const navigate = useNavigate()
+	const queryClient = useQueryClient()
 	const {
-		data: staff,
-		isLoading,
+		data: cachedStaff,
+		isFetchedAfterMount,
 		isError,
 	} = useQuery({
 		queryKey: ["staff", "details", id],
@@ -29,10 +30,14 @@ export default function StaffEditPage({ id }: { id: string }) {
 				(response) => response.data.data
 			),
 	})
+	// The form copies its values once, so it waits for this visit's data
+	// rather than starting from a cached copy that may predate the last save.
+	const staff = isFetchedAfterMount ? cachedStaff : undefined
 	const updateStaff = useMutation({
 		mutationFn: (payload: StaffFormValues) =>
 			Axios.put<{ message?: string }>(`api/staff/${id}`, payload),
 		onSuccess: (response) => {
+			queryClient.invalidateQueries({ queryKey: ["staff"] })
 			toast.success(response.data.message ?? "Staff member updated")
 			navigate({ to: "/admin/staff" })
 		},
@@ -51,7 +56,7 @@ export default function StaffEditPage({ id }: { id: string }) {
 				<CardTitle>Edit staff member</CardTitle>
 			</CardHeader>
 			<CardContent>
-				{isLoading && (
+				{!staff && !isError && (
 					<div className="grid gap-4 sm:grid-cols-2">
 						{Array.from({ length: 5 }).map((_, index) => (
 							<Skeleton

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Resources\StaffResource;
 use App\Http\Services\StaffService;
 use App\Models\Store;
+use App\Models\User;
+use App\Models\UserStore;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -51,13 +53,19 @@ class StaffController extends Controller
      */
     public function store(Request $request): Response
     {
-        // An existing user (`userId`, found with users()) needs no details.
+        // Someone with an account: picked (`userId`, found with users()) or
+        // matched by email. They only give the details their account lacks.
+        $existingUserId = $request->input("userId") ?? User::query()
+            ->where("email", $request->input("email"))
+            ->value("id");
+
         $this->validate($request, [
             "userId" => "nullable|uuid|exists:users,id",
             "name" => "exclude_with:userId|required|string",
             "email" => "exclude_with:userId|required|email",
-            "phone" => "exclude_with:userId|required|digits:10|unique:users,phone",
-            "gender" => "exclude_with:userId|required|string",
+            "phone" => [$existingUserId ? "nullable" : "required", "digits:10", Rule::unique("users", "phone")
+                ->ignore($existingUserId)],
+            "gender" => [$existingUserId ? "nullable" : "required", "string"],
             "storeId" => "required|string",
             ...$this->roleRules(),
         ]);
@@ -87,10 +95,17 @@ class StaffController extends Controller
      */
     public function update(Request $request, int|string $id): Response
     {
+        // Their own email and phone aren't taken by someone else.
+        $userId = UserStore::query()
+            ->whereKey($id)
+            ->value("user_id");
+
         $this->validate($request, [
             "name" => "nullable|string",
-            "email" => "nullable|email|unique:users",
-            "phone" => "nullable|digits:10|unique:users,phone," . $id,
+            "email" => ["nullable", "email", Rule::unique("users")
+                ->ignore($userId)],
+            "phone" => ["nullable", "digits:10", Rule::unique("users", "phone")
+                ->ignore($userId)],
             "gender" => "nullable|string",
             "storeId" => "nullable|string",
             ...$this->roleRules(),
