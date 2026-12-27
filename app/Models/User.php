@@ -226,7 +226,8 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
         return collect(NotificationCategory::cases())
             ->mapWithKeys(fn (NotificationCategory $category) => [
                 $category->value => collect($category->defaults())
-                    ->map(fn (bool $default, string $channel) => (bool) ($saved[$category->value][$channel] ?? $default))
+                    ->map(fn (bool $default, string $channel) => in_array($channel, $category->lockedChannels(), true)
+                        || (bool) ($saved[$category->value][$channel] ?? $default))
                     ->all(),
             ])
             ->all();

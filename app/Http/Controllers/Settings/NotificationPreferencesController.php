@@ -78,6 +78,7 @@ class NotificationPreferencesController extends Controller
                     'label' => $category->label(),
                     'description' => $category->description(),
                     'channels' => array_map(fn (string $stored) => $preferences[$category->value][$stored], self::CHANNELS),
+                    'locked' => array_keys(array_intersect(self::CHANNELS, $category->lockedChannels())),
                 ])
                 ->all(),
             'email' => $user->email,

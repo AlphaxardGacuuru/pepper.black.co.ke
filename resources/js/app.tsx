@@ -29,6 +29,7 @@ import NotFound from "@/components/not-found"
 import PwaInstallModal from "@/components/pwa-install-modal"
 import PermissionsOnboardingModal from "@/components/permissions-onboarding-modal"
 import { MobileInstallGate } from "@/components/mobile-install-gate"
+import { AdminNotificationsGate } from "@/components/admin-notifications-gate"
 import toast from "@/lib/toast"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -104,11 +105,13 @@ function RootLayout() {
 			persistOptions={persistOptions}>
 			<AppProvider>
 				<TooltipProvider delayDuration={0}>
-					{/* The onboarding prompts sit inside the gate so they never
-					open over the install screen. */}
+					{/* The onboarding prompts sit inside the gates so they never
+					open over the install or notifications screen. */}
 					<MobileInstallGate>
-						<Outlet />
-						<OnboardingModals />
+						<AdminNotificationsGate>
+							<Outlet />
+							<OnboardingModals />
+						</AdminNotificationsGate>
 					</MobileInstallGate>
 				</TooltipProvider>
 				<Toaster />

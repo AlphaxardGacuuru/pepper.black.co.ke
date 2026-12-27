@@ -78,4 +78,17 @@ class NotificationPreferencesTest extends TestCase
         $this->putJson('/settings/notifications', ['preferences' => ['order-updates' => ['email' => 'nope']]])
             ->assertUnprocessable();
     }
+
+    public function test_push_for_new_ones_stays_on(): void
+    {
+        $owner = $this->owner();
+        $this->storeFor($owner);
+
+        Sanctum::actingAs($owner);
+
+        $this->putJson('/settings/notifications', ['preferences' => ['new-order' => ['push' => false]]])
+            ->assertOk()
+            ->assertJsonPath('categories.0.channels.push', true)
+            ->assertJsonPath('categories.0.locked', ['push']);
+    }
 }

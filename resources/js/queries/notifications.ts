@@ -10,6 +10,8 @@ export type NotificationCategory = {
 	label: string
 	description: string
 	channels: Record<NotificationChannel, boolean>
+	/** Always on, shown ticked and disabled. */
+	locked: NotificationChannel[]
 }
 
 /** The user's portal's categories only: store ones or customer ones. */

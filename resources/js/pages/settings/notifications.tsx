@@ -30,6 +30,9 @@ function CategoryRow({ category }: { category: NotificationCategory }) {
 			<div className="min-w-0">
 				<p className="text-sm font-medium">{category.label}</p>
 				<p className="text-xs text-muted-foreground">{category.description}</p>
+				{category.locked.includes("push") && (
+					<p className="text-xs text-muted-foreground">Push is always on.</p>
+				)}
 			</div>
 			{CHANNELS.map((channel) => (
 				<div
@@ -38,6 +41,7 @@ function CategoryRow({ category }: { category: NotificationCategory }) {
 					<Checkbox
 						aria-label={`${category.label}: ${channel.label}`}
 						checked={category.channels[channel.key]}
+						disabled={category.locked.includes(channel.key)}
 						onCheckedChange={(checked) =>
 							update.mutate(
 								{

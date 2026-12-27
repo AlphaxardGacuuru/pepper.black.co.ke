@@ -73,4 +73,15 @@ enum NotificationCategory: string
     {
         return ['in_app' => true, 'push' => true, 'email' => false];
     }
+
+    /**
+     * Channels that can't be turned off: push for new orders, so a store
+     * never misses one.
+     *
+     * @return array<int, string>
+     */
+    public function lockedChannels(): array
+    {
+        return $this === self::NEW_ORDER ? ['push'] : [];
+    }
 }

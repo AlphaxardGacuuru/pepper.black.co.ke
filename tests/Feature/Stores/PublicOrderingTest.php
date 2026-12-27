@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
 use Tests\TestCase;
 
 /**
@@ -195,12 +196,18 @@ class PublicOrderingTest extends TestCase
     {
         Notification::fake();
 
+        // Push for new ones can't be turned off.
+        $this->store->user->updateNotificationPreferences(['new-order' => ['push' => false]]);
         $staff = $this->staffOn($this->store);
 
         $this->postJson('/api/public/stores/tamu-bites/orders', $this->order())
             ->assertCreated();
 
-        Notification::assertSentTo([$this->store->user, $staff], NewOrderNotification::class);
+        Notification::assertSentTo(
+            [$this->store->user, $staff],
+            NewOrderNotification::class,
+            fn ($notification, array $channels) => in_array(WebPushChannel::class, $channels, true)
+        );
         Notification::assertSentTo(
             new AnonymousNotifiable,
             OrderPlacedNotification::class,
