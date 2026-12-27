@@ -9,7 +9,10 @@ import { useRole, useSaveRole } from "@/queries/roles"
 
 export default function SuperRoleEditPage({ id }: { id: string }) {
 	const navigate = useNavigate()
-	const { data: role, isLoading, isError } = useRole(id)
+	const { data: cachedRole, isFetchedAfterMount, isError } = useRole(id)
+	// The form copies its values once, so it waits for this visit's data
+	// rather than starting from a cached copy that may predate the last save.
+	const role = isFetchedAfterMount ? cachedRole : undefined
 	const saveRole = useSaveRole(id)
 
 	return (
@@ -20,7 +23,7 @@ export default function SuperRoleEditPage({ id }: { id: string }) {
 					<CardTitle>Edit {role?.name ?? "role"}</CardTitle>
 				</CardHeader>
 				<CardContent>
-					{isLoading && (
+					{!role && !isError && (
 						<div className="space-y-2">
 							{Array.from({ length: 6 }).map((_, index) => (
 								<Skeleton

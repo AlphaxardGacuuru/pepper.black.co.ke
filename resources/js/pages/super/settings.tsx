@@ -254,7 +254,10 @@ function ServiceFeeForm({
 }
 
 function OrdersCard() {
-	const { data: settings, isLoading, isError } = useSettings()
+	const { data: cachedSettings, isFetchedAfterMount, isError } = useSettings()
+	// The form copies its values once, so it waits for this visit's settings
+	// rather than starting from a cached copy that may predate the last save.
+	const settings = isFetchedAfterMount ? cachedSettings : undefined
 
 	return (
 		<Card>
@@ -266,7 +269,7 @@ function OrdersCard() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				{isLoading && <Skeleton className="h-10 w-full" />}
+				{!settings && !isError && <Skeleton className="h-10 w-full" />}
 				{isError && (
 					<p className="text-sm text-muted-foreground">
 						The settings couldn't be loaded.
@@ -288,7 +291,10 @@ function OrdersCard() {
 }
 
 function LoanCard() {
-	const { data: settings, isLoading, isError } = useSettings()
+	const { data: cachedSettings, isFetchedAfterMount, isError } = useSettings()
+	// The form copies its values once, so it waits for this visit's settings
+	// rather than starting from a cached copy that may predate the last save.
+	const settings = isFetchedAfterMount ? cachedSettings : undefined
 
 	return (
 		<Card>
@@ -299,7 +305,7 @@ function LoanCard() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				{isLoading && <Skeleton className="h-10 w-full" />}
+				{!settings && !isError && <Skeleton className="h-10 w-full" />}
 				{isError && (
 					<p className="text-sm text-muted-foreground">
 						The settings couldn't be loaded.

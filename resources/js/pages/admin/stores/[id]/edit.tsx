@@ -17,7 +17,10 @@ import {
 
 export default function StoresEditPage({ id }: { id: string }) {
 	const navigate = useNavigate()
-	const { data: store, isLoading, isError } = useStore(id)
+	const { data: cachedStore, isFetchedAfterMount, isError } = useStore(id)
+	// The form copies its values once, so it waits for this visit's data
+	// rather than starting from a cached copy that may predate the last save.
+	const store = isFetchedAfterMount ? cachedStore : undefined
 	const updateStore = useUpdateStore(id)
 	const [errors, setErrors] = useState<FieldErrors>({})
 
@@ -63,10 +66,11 @@ export default function StoresEditPage({ id }: { id: string }) {
 				</div>
 			</CardHeader>
 			<CardContent>
-				{isLoading || !store ? (
+				{!store ? (
 					<Skeleton className="h-96 w-full" />
 				) : (
 					<StoreForm
+						key={store.id}
 						store={store}
 						submitText="Save changes"
 						submittingText="Saving..."
