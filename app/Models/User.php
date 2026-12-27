@@ -56,6 +56,7 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
      * @var array<string, string>
      */
     protected $casts = [
+        'password' => 'hashed',
         'settings' => 'object',
         'notification_preferences' => 'array',
         'email_verified_at' => 'datetime',
