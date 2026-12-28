@@ -22,7 +22,7 @@ return new class extends Migration
             $table->string('hashed_phone')->nullable()->unique();
             $table->string('gender')->nullable();
             $table->string('google_id')->nullable()->unique();
-            $table->string('avatar')->default('avatars/male-avatar.png');
+            $table->string('avatar', 1024)->default('avatars/male-avatar.png');
             $table->string('account_type')->nullable();
             $table->jsonb('settings')->nullable();
             $table->timestamps();
