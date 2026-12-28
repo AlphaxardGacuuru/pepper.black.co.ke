@@ -74,9 +74,8 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 		window.localStorage.setItem(key, JSON.stringify(value))
 	}
 
-	const [selectedStoreId, setSelectedStoreId] = useState<string>(() => {
-		return getLocalStorage("selectedStoreId", "All")
-	})
+	// Every visit starts on all stores so admins see everything first.
+	const [selectedStoreId, setSelectedStoreId] = useState<string>("All")
 
 	const withLoading = (
 		endpoint: string,
@@ -229,10 +228,6 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 
 	useSyncPushSubscription(auth?.id)
 	useRecordInstallOnLaunch(auth?.id, auth?.settings?.pwaInstalledAt)
-
-	useEffect(() => {
-		setLocalStorage("selectedStoreId", selectedStoreId)
-	}, [selectedStoreId])
 
 	const value: AppContextValue = {
 		messages,

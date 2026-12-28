@@ -26,7 +26,6 @@ import SuperLayout from "@/layouts/super/layout"
 import { AppProvider, useApp } from "@/contexts/AppContext"
 import { discoverPageRoutes } from "@/router/page-routes"
 import NotFound from "@/components/not-found"
-import PwaInstallModal from "@/components/pwa-install-modal"
 import PermissionsOnboardingModal from "@/components/permissions-onboarding-modal"
 import { MobileInstallGate } from "@/components/mobile-install-gate"
 import { AdminNotificationsGate } from "@/components/admin-notifications-gate"
@@ -55,7 +54,13 @@ const GUEST_ONLY = new Set([
 	"auth/two-factor-challenge",
 ])
 
-const PUBLIC = new Set(["welcome", "auth/socialite-callback", "auth/verify-email", "terms", "privacy"])
+const PUBLIC = new Set([
+	"welcome",
+	"auth/socialite-callback",
+	"auth/verify-email",
+	"terms",
+	"privacy",
+])
 
 /** The terms and privacy policy, readable by anyone, logged in or not. */
 const LEGAL_PAGES = new Set(["terms", "privacy"])
@@ -80,7 +85,7 @@ const discoveredRoutes: RegisteredPageRoute[] = discoverPageRoutes(
 	"./pages/"
 )
 
-// Gated on auth so the install/notifications prompts never show to guests —
+// Gated on auth so the notifications prompt never shows to guests —
 // pulled out of RootLayout since useApp() only works inside <AppProvider>.
 function OnboardingModals() {
 	const { auth } = useApp()
@@ -89,12 +94,7 @@ function OnboardingModals() {
 		return null
 	}
 
-	return (
-		<>
-			<PwaInstallModal />
-			<PermissionsOnboardingModal />
-		</>
-	)
+	return <PermissionsOnboardingModal />
 }
 
 // Mounts once for the entire app lifetime — survives navigation
