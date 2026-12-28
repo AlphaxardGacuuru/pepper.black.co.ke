@@ -28,7 +28,7 @@ import { discoverPageRoutes } from "@/router/page-routes"
 import NotFound from "@/components/not-found"
 import PermissionsOnboardingModal from "@/components/permissions-onboarding-modal"
 import { MobileInstallGate } from "@/components/mobile-install-gate"
-import { AdminNotificationsGate } from "@/components/admin-notifications-gate"
+import { NotificationsGate } from "@/components/notifications-gate"
 import toast from "@/lib/toast"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -108,10 +108,10 @@ function RootLayout() {
 					{/* The onboarding prompts sit inside the gates so they never
 					open over the install or notifications screen. */}
 					<MobileInstallGate>
-						<AdminNotificationsGate>
+						<NotificationsGate>
 							<Outlet />
 							<OnboardingModals />
-						</AdminNotificationsGate>
+						</NotificationsGate>
 					</MobileInstallGate>
 				</TooltipProvider>
 				<Toaster />

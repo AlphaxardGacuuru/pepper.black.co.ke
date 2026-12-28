@@ -1,5 +1,5 @@
 import { Bell, BellOff } from "lucide-react"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useLocation } from "@tanstack/react-router"
 import AppLogo from "@/components/app-logo"
 import LegalLinks from "@/components/legal/legal-links"
@@ -11,15 +11,20 @@ import {
 	pushTurnedOffHere,
 	usePushNotifications,
 } from "@/hooks/use-push-notifications"
+import { isMobileDevice, isStandalone } from "@/lib/device"
 import toast from "@/lib/toast"
 
 // Sent once the gate turns notifications on, so every check re-reads them.
-const GATE_REFRESH_EVENT = "admin-notifications-gate:refresh"
+const GATE_REFRESH_EVENT = "notifications-gate:refresh"
+
+// The legal pages the screen links to stay readable.
+const ALWAYS_OPEN = [/^\/terms$/, /^\/privacy$/]
 
 /**
- * Notifications are how a store hears about new orders, so the admin
- * pages stay behind this screen until they're on for this device. Browsers
- * without push are let through, since there's nothing to turn on.
+ * Notifications are how a store hears about new orders and customers follow their orders, so this screen stands in front of every page until they're on
+ * for this device: the admin pages on any device, and every page in the
+ * installed app on a phone or tablet. Browsers without push are let through,
+ * since there's nothing to turn on.
  */
 export function useIsNotificationsGated(): boolean {
 	const { pathname } = useLocation()
@@ -28,6 +33,9 @@ export function useIsNotificationsGated(): boolean {
 		pushIsSupported() ? Notification.permission : "granted"
 	)
 	const [turnedOff, setTurnedOff] = useState(pushTurnedOffHere)
+
+	// Neither can change during a visit (installing opens a new window).
+	const mustNotifyHere = useMemo(() => isMobileDevice() && isStandalone(), [])
 
 	// Picks up allowing them in the browser's site settings, or from the
 	// gate, without a reload.
@@ -63,12 +71,13 @@ export function useIsNotificationsGated(): boolean {
 
 	return (
 		Boolean(auth) &&
-		pathname.startsWith("/admin") &&
+		(pathname.startsWith("/admin") || mustNotifyHere) &&
+		!ALWAYS_OPEN.some((path) => path.test(pathname)) &&
 		(permission !== "granted" || turnedOff)
 	)
 }
 
-export function AdminNotificationsGate({ children }: { children: ReactNode }) {
+export function NotificationsGate({ children }: { children: ReactNode }) {
 	if (!useIsNotificationsGated()) {
 		return children
 	}
@@ -122,8 +131,8 @@ function NotificationsScreen() {
 					</h1>
 					<p className="text-sm text-muted-foreground">
 						{isBlocked
-							? "Black Pepper needs notifications to tell you about new orders. Allow them for this site in your browser or phone settings, then come back here."
-							: "Black Pepper tells you about new orders the moment they come in, even when the app isn't open."}
+							? "Black Pepper needs notifications for new orders and order updates. Allow them for this app in your browser or phone settings, then come back here."
+							: "Black Pepper tells you about new orders and order updates the moment they happen, even when the app isn't open."}
 					</p>
 				</div>
 
