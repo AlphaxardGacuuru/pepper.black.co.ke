@@ -23,6 +23,23 @@ const OPEN_IN_BROWSER = [
 	/^\/privacy$/,
 ]
 
+// Back from Google sign-in to finish an order (?checkout=1): "Continue with
+// Google" is the last step, so the page places the order it left and then
+// shows it, before the install screen takes over on the next page.
+const CHECKOUT_RETURN =
+	/^\/customer\/stores\/[^/]+$/.test(window.location.pathname) &&
+	new URLSearchParams(window.location.search).has("checkout")
+		? window.location.pathname
+		: null
+
+function finishingCheckout(pathname: string): boolean {
+	return (
+		CHECKOUT_RETURN !== null &&
+		(pathname === CHECKOUT_RETURN ||
+			/^\/customer\/orders\/[^/]+$/.test(pathname))
+	)
+}
+
 /**
  * On phones and tablets signed-in users only get the app installed: in a
  * browser tab every page in every portal, except OPEN_IN_BROWSER, is replaced
@@ -43,7 +60,8 @@ export function MobileInstallGate({ children }: { children: ReactNode }) {
 	if (
 		!mustInstall ||
 		!auth ||
-		OPEN_IN_BROWSER.some((path) => path.test(pathname))
+		OPEN_IN_BROWSER.some((path) => path.test(pathname)) ||
+		finishingCheckout(pathname)
 	) {
 		return children
 	}
