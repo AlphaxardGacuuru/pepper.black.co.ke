@@ -5,6 +5,7 @@ import {
 	useMemo,
 	useState,
 	type FormEvent,
+	type ReactNode,
 } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearch } from "@tanstack/react-router"
@@ -70,26 +71,16 @@ const EMPTY_CUSTOMER: Customer = {
 
 /**
  * The order's steps, in order; each has its own URL (?step=details) so back
- * works. Picking dishes is the store's menu, and the rest is the wizard.
+ * works. Picking dishes is the store's menu, and the rest is the wizard, one
+ * decision a step. Delivery or pickup is only a step at stores that do both.
  */
 const STEPS = [
 	{ key: "menu", title: "Pick your food" },
-	{ key: "details", title: "Your details" },
-	{ key: "confirm", title: "Confirm order" },
+	{ key: "fulfilment", title: "Delivery or pickup" },
+	{ key: "details", title: "Where and notes" },
 ] as const
 
 type Step = (typeof STEPS)[number]["key"]
-
-const WIZARD_STEPS = STEPS.slice(1)
-
-/** Fields the server can reject on the details step. */
-const DETAIL_FIELDS = [
-	"fulfilment",
-	"customerPhone",
-	"houseNumber",
-	"notes",
-	"paymentMethod",
-]
 
 /** The chosen option of a toggle (delivery or pickup, M-Pesa or cash) takes the primary colour. */
 const CHOSEN_TOGGLE =
@@ -226,40 +217,69 @@ function QuantityStepper({
 	)
 }
 
-/** A wizard step's title, large on the left, with how far along they are on the right. */
-function StepHeading({ step, subtitle }: { step: Step; subtitle: string }) {
-	const index = WIZARD_STEPS.findIndex((each) => each.key === step)
+/**
+ * The top of a wizard step: back and next on one row, then the step's title,
+ * large on the left, with how far along they are on the right, over a bar
+ * per step.
+ */
+function StepHeader({
+	steps,
+	step,
+	subtitle,
+	backHref,
+	next,
+}: {
+	steps: Step[]
+	step: Step
+	subtitle: string
+	backHref: string
+	next: ReactNode
+}) {
+	const index = steps.indexOf(step)
 
 	return (
-		<div className="flex items-start justify-between gap-4">
-			<div className="min-w-0">
-				<h1 className="text-3xl font-bold tracking-tight">
-					{WIZARD_STEPS[index].title}
-				</h1>
-				<p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+		<div className="space-y-4">
+			<div className="flex items-center justify-between gap-3">
+				<Link
+					href={backHref}
+					variant="outline"
+					size="sm"
+					icon={<ArrowLeft className="size-4" />}
+					text="Back"
+				/>
+				{next}
 			</div>
-			<span className="shrink-0 pt-2 text-sm font-medium text-muted-foreground tabular-nums">
-				{index + 1}/{WIZARD_STEPS.length}
-			</span>
-		</div>
-	)
-}
-
-/** A line of the order summary on the confirm step. */
-function SummaryRow({ label, value }: { label: string; value: string }) {
-	return (
-		<div className="flex justify-between gap-4">
-			<dt className="text-muted-foreground">{label}</dt>
-			<dd className="text-right">{value}</dd>
+			<div className="flex items-start justify-between gap-4">
+				<div className="min-w-0">
+					<h1 className="text-3xl font-bold tracking-tight">
+						{STEPS.find((each) => each.key === step)?.title}
+					</h1>
+					<p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+				</div>
+				<span className="shrink-0 pt-2 text-sm text-muted-foreground">
+					Step {index + 1} of {steps.length}
+				</span>
+			</div>
+			<div className="flex gap-1.5">
+				{steps.map((each, eachIndex) => (
+					<span
+						key={each}
+						className={cn(
+							"h-1.5 flex-1 rounded-full",
+							eachIndex <= index ? "bg-primary" : "bg-muted"
+						)}
+					/>
+				))}
+			</div>
 		</div>
 	)
 }
 
 /**
- * A store's menu, one step at a time: pick dishes, then how and where, then
- * confirm. Placing the order needs an account: Google's One Tap offers one
- * along the way, and otherwise the confirm button signs them in with Google
- * and brings them back to place it.
+ * A store's menu: pick dishes, then a wizard with one decision a step:
+ * delivery or pickup (when the store does both), then where and any notes,
+ * which places the order. Placing it needs an account: the last step's button
+ * signs guests in with Google, brings them back and places it.
  */
 export default function StoreMenuPage({ id }: { id: string }) {
 	const navigate = useNavigate()
@@ -273,7 +293,7 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	const { data: lastOrder } = useLastOrder(Boolean(auth))
 
 	const [resumed] = useState(() => resumedDraft(id))
-	// Back from Google: the confirm step until the order they left is sent.
+	// Back from Google: the last step until the order they left is sent.
 	const [resuming, setResuming] = useState(Boolean(resumed))
 	const [cart, setCart] = useState<Record<string, number>>(
 		() => resumed?.cart ?? {}
@@ -339,21 +359,6 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	const setField = (field: keyof Customer, value: string) =>
 		setCustomer((current) => ({ ...current, [field]: value }))
 
-	// Tells SupportButton the totals bar is showing, so it moves up out of the way.
-	const showsTotalsBar = itemCount > 0
-
-	useEffect(() => {
-		if (!showsTotalsBar) {
-			return
-		}
-
-		document.body.dataset.cartBar = ""
-
-		return () => {
-			delete document.body.dataset.cartBar
-		}
-	}, [showsTotalsBar])
-
 	// Offer One Tap once there's something to order, until they're signed in.
 	useGoogleOneTap(
 		!auth &&
@@ -370,24 +375,24 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	// Google). Only an account made for them by a store is asked here.
 	const asksForTerms = Boolean(auth) && !auth?.termsAcceptedAt
 
-	const detailsDone =
-		(!asksForPhone || customer.customerPhone.trim() !== "") &&
-		(fulfilment !== "delivery" || customer.houseNumber.trim() !== "")
-
-	// A step shows only once the ones before it are done; a refresh or an old
-	// link lands on the furthest step they can be on.
-	const reachable: Step[] = [
-		"menu",
-		...(itemCount > 0 ? (["details"] as const) : []),
-		...(itemCount > 0 && detailsDone ? (["confirm"] as const) : []),
-	]
+	// The wizard's steps at this store, and how far the customer can go: a
+	// step shows only once there's something in the cart, so a refresh or an
+	// old link lands on the furthest step they can be on.
+	const steps: Step[] = STEPS.map((each) => each.key).filter(
+		(key) => key !== "fulfilment" || fulfilments.length > 1
+	)
+	const wizardSteps = steps.slice(1)
+	const reachable: Step[] = steps.filter(
+		(key) => key === "menu" || itemCount > 0
+	)
 	const wanted: Step = resuming
-		? "confirm"
-		: (STEPS.find((each) => each.key === requestedStep)?.key ?? "menu")
+		? "details"
+		: (steps.find((key) => key === requestedStep) ?? "menu")
 	const step: Step = reachable.includes(wanted)
 		? wanted
 		: reachable[reachable.length - 1]
-	const previousStep = STEPS[STEPS.findIndex((each) => each.key === step) - 1]
+	const previousStep = steps[steps.indexOf(step) - 1]
+	const nextStep = steps[steps.indexOf(step) + 1]
 
 	const stepHref = (to: Step) =>
 		to === "menu"
@@ -398,6 +403,21 @@ export default function StoreMenuPage({ id }: { id: string }) {
 		navigate({ href: stepHref(to) })
 		window.scrollTo({ top: 0 })
 	}
+
+	// Tells SupportButton the totals bar is showing, so it moves up out of the way.
+	const showsTotalsBar = step === "menu" && itemCount > 0
+
+	useEffect(() => {
+		if (!showsTotalsBar) {
+			return
+		}
+
+		document.body.dataset.cartBar = ""
+
+		return () => {
+			delete document.body.dataset.cartBar
+		}
+	}, [showsTotalsBar])
 
 	// Signed in: fill in whatever's blank from their profile, then their last order.
 	useEffect(() => {
@@ -467,8 +487,8 @@ export default function StoreMenuPage({ id }: { id: string }) {
 
 					setErrors(errors)
 
-					if (DETAIL_FIELDS.some((field) => errors[field])) {
-						goTo("details")
+					if (errors.fulfilment && steps.includes("fulfilment")) {
+						goTo("fulfilment")
 					}
 
 					toast.error("Couldn't place your order", {
@@ -482,36 +502,29 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	const onSubmit = (event: FormEvent) => {
 		event.preventDefault()
 
-		if (step === "menu") {
-			goTo("details")
+		if (step !== "details") {
+			goTo(nextStep)
 
 			return
 		}
 
-		if (step === "details") {
-			if (!detailsDone) {
-				setErrors({
-					...(asksForPhone && !customer.customerPhone.trim()
-						? { customerPhone: "Enter your phone number." }
-						: {}),
-					...(fulfilment === "delivery" && !customer.houseNumber.trim()
-						? { houseNumber: "Enter your house number." }
-						: {}),
-				})
-
-				return
-			}
-
-			goTo("confirm")
-
-			return
+		const missing: FieldErrors = {
+			...(asksForPhone && !customer.customerPhone.trim()
+				? { customerPhone: "Enter your phone number." }
+				: {}),
+			...(fulfilment === "delivery" && !customer.houseNumber.trim()
+				? { houseNumber: "Enter your house number." }
+				: {}),
+			...(asksForTerms && !termsAccepted
+				? {
+						terms:
+							"Please accept the Terms of Service and Privacy Policy to place your order.",
+					}
+				: {}),
 		}
 
-		if (asksForTerms && !termsAccepted) {
-			setErrors({
-				terms:
-					"Please accept the Terms of Service and Privacy Policy to place your order.",
-			})
+		if (Object.keys(missing).length > 0) {
+			setErrors(missing)
 
 			return
 		}
@@ -529,7 +542,7 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	const placeResumedOrder = useEffectEvent(() => {
 		clearDraft(id)
 		setResuming(false)
-		navigate({ href: stepHref("confirm"), replace: true })
+		navigate({ href: stepHref("details"), replace: true })
 		submit()
 	})
 
@@ -568,211 +581,239 @@ export default function StoreMenuPage({ id }: { id: string }) {
 		.filter(([field]) => field.startsWith("items"))
 		.map(([, message]) => message)
 
-	const nextLabel =
-		step === "menu"
-			? `Continue · ${itemCount} ${itemCount === 1 ? "item" : "items"} · ${kes(total)}`
-			: step === "details"
-				? "Review order"
-				: auth
-					? `Place order · ${kes(total)}`
-					: "Continue with Google to order"
+	const subtitle = `${itemCount} ${itemCount === 1 ? "item" : "items"} from ${store.name} · ${kes(total)}`
+
+	const nextButton =
+		step === "details" ? (
+			<Button
+				type="submit"
+				size="sm"
+				disabled={!store.isOpen || placeOrder.isPending || redirecting}>
+				{placeOrder.isPending || redirecting ? (
+					<Spinner />
+				) : auth ? (
+					<ShoppingBag className="size-4" />
+				) : (
+					<GoogleIcon />
+				)}
+				Place order · {kes(total)}
+			</Button>
+		) : (
+			<Button
+				type="submit"
+				size="sm">
+				Next
+				<ArrowRight className="size-4" />
+			</Button>
+		)
 
 	return (
 		<>
 			<Head title={store.name} />
 
 			<form
-				id="checkout"
 				onSubmit={onSubmit}
-				className="space-y-6 pb-24">
+				className={cn("space-y-6", step === "menu" && "pb-24")}>
 				{step === "menu" ? (
-					<Link
-						href="/customer/dashboard"
-						variant="outline"
-						size="sm"
-						icon={<ArrowLeft className="size-4" />}
-						text="All stores"
-					/>
-				) : (
-					<Link
-						href={stepHref(previousStep.key)}
-						variant="outline"
-						size="sm"
-						icon={<ArrowLeft className="size-4" />}
-						text="Back"
-					/>
-				)}
+					<>
+						<Link
+							href="/customer/dashboard"
+							variant="outline"
+							size="sm"
+							icon={<ArrowLeft className="size-4" />}
+							text="All stores"
+						/>
 
-				{/* Store Start */}
-				{step === "menu" ? (
-					<div className="space-y-2">
-						<h1 className="text-2xl font-bold">{store.name}</h1>
-						<div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-							<span className="flex items-center gap-1">
-								<MapPin className="size-4" />
-								{store.location}
-							</span>
-							<a
-								href={`tel:${store.phone}`}
-								className="flex items-center gap-1 text-primary hover:underline">
-								<Phone className="size-4" />
-								{store.phone}
-							</a>
+						{/* Store Start */}
+						<div className="space-y-2">
+							<h1 className="text-2xl font-bold">{store.name}</h1>
+							<div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+								<span className="flex items-center gap-1">
+									<MapPin className="size-4" />
+									{store.location}
+								</span>
+								<a
+									href={`tel:${store.phone}`}
+									className="flex items-center gap-1 text-primary hover:underline">
+									<Phone className="size-4" />
+									{store.phone}
+								</a>
+							</div>
+							{store.description && (
+								<p className="text-sm">{store.description}</p>
+							)}
+							{!store.isOpen && (
+								<p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+									{store.name} isn't taking orders right now.{" "}
+									{opensAtText(store.opensAt)
+										? `${opensAtText(store.opensAt)}.`
+										: "Check back later."}
+								</p>
+							)}
+							{store.openingHours && (
+								<details className="text-sm">
+									<summary className="flex cursor-pointer items-center gap-1 text-muted-foreground">
+										<Clock className="size-4" />
+										Today {hoursText(todaysHours(store.openingHours))}
+									</summary>
+									<dl className="mt-2 grid max-w-xs grid-cols-2 gap-x-4 gap-y-1">
+										{DAYS.map((day) => (
+											<Fragment key={day}>
+												<dt className="text-muted-foreground">
+													{DAY_NAMES[day]}
+												</dt>
+												<dd className="tabular-nums">
+													{hoursText(store.openingHours?.[day])}
+												</dd>
+											</Fragment>
+										))}
+									</dl>
+								</details>
+							)}
 						</div>
-						{store.description && (
-							<p className="text-sm">{store.description}</p>
-						)}
-						{!store.isOpen && (
-							<p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-								{store.name} isn't taking orders right now.{" "}
-								{opensAtText(store.opensAt)
-									? `${opensAtText(store.opensAt)}.`
-									: "Check back later."}
-							</p>
-						)}
-						{store.openingHours && (
-							<details className="text-sm">
-								<summary className="flex cursor-pointer items-center gap-1 text-muted-foreground">
-									<Clock className="size-4" />
-									Today {hoursText(todaysHours(store.openingHours))}
-								</summary>
-								<dl className="mt-2 grid max-w-xs grid-cols-2 gap-x-4 gap-y-1">
-									{DAYS.map((day) => (
-										<Fragment key={day}>
-											<dt className="text-muted-foreground">
-												{DAY_NAMES[day]}
-											</dt>
-											<dd className="tabular-nums">
-												{hoursText(store.openingHours?.[day])}
-											</dd>
-										</Fragment>
-									))}
-								</dl>
-							</details>
-						)}
-					</div>
-				) : (
-					<StepHeading
-						step={step}
-						subtitle={`${itemCount} ${itemCount === 1 ? "item" : "items"} from ${store.name}`}
-					/>
-				)}
-				{/* Store End */}
+						{/* Store End */}
 
-				{/* Menu Start */}
-				{step === "menu" &&
-					(categories.length === 0 ? (
-						<Card>
-							<CardContent className="py-10 text-center text-muted-foreground">
-								Nothing on the menu right now.
-							</CardContent>
-						</Card>
-					) : (
-						categories.map(([category, items]) => (
-							<section
-								key={category}
-								className="space-y-2">
-								<h2 className="text-lg font-bold tracking-wide text-foreground uppercase">
-									{category}
-								</h2>
-								<Card className="gap-0 py-0">
-									{items.map((item, index) => (
-										<Fragment key={item.id}>
-											{/* A subcategory's heading (Rice under Main course), before its first dish. */}
-											{item.subcategory &&
-												item.subcategory !== items[index - 1]?.subcategory && (
-													<p className="px-4 pt-3 pb-1 text-sm font-semibold text-primary">
-														{item.subcategory}
-													</p>
-												)}
-											<div className="flex items-center gap-3 p-4">
-												{item.image ? (
-													<img
-														src={item.image}
-														alt={item.name}
-														loading="lazy"
-														className="size-20 shrink-0 rounded-lg object-cover"
-													/>
-												) : (
-													<span className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary/60">
-														<UtensilsCrossed className="size-7" />
-													</span>
-												)}
-												<div className="min-w-0 flex-1">
-													<p className="font-medium">{item.name}</p>
-													{item.description && (
-														<p className="text-sm text-muted-foreground">
-															{item.description}
+						{/* Menu Start */}
+						{categories.length === 0 ? (
+							<Card>
+								<CardContent className="py-10 text-center text-muted-foreground">
+									Nothing on the menu right now.
+								</CardContent>
+							</Card>
+						) : (
+							categories.map(([category, items]) => (
+								<section
+									key={category}
+									className="space-y-2">
+									<h2 className="text-lg font-bold tracking-wide text-foreground uppercase">
+										{category}
+									</h2>
+									<Card className="gap-0 py-0">
+										{items.map((item, index) => (
+											<Fragment key={item.id}>
+												{/* A subcategory's heading (Rice under Main course), before its first dish. */}
+												{item.subcategory &&
+													item.subcategory !==
+														items[index - 1]?.subcategory && (
+														<p className="px-4 pt-3 pb-1 text-sm font-semibold text-primary">
+															{item.subcategory}
 														</p>
 													)}
-													<p className="mt-1 text-sm font-semibold tabular-nums">
-														{kes(item.price)}
-													</p>
+												<div className="flex items-center gap-3 p-4">
+													{item.image ? (
+														<img
+															src={item.image}
+															alt={item.name}
+															loading="lazy"
+															className="size-20 shrink-0 rounded-lg object-cover"
+														/>
+													) : (
+														<span className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary/60">
+															<UtensilsCrossed className="size-7" />
+														</span>
+													)}
+													<div className="min-w-0 flex-1">
+														<p className="font-medium">{item.name}</p>
+														{item.description && (
+															<p className="text-sm text-muted-foreground">
+																{item.description}
+															</p>
+														)}
+														<p className="mt-1 text-sm font-semibold tabular-nums">
+															{kes(item.price)}
+														</p>
+													</div>
+													<QuantityStepper
+														item={item}
+														quantity={cart[item.id] ?? 0}
+														disabled={!store.isOpen}
+														onChange={(quantity) =>
+															setQuantity(item.id, quantity)
+														}
+													/>
 												</div>
-												<QuantityStepper
-													item={item}
-													quantity={cart[item.id] ?? 0}
-													disabled={!store.isOpen}
-													onChange={(quantity) =>
-														setQuantity(item.id, quantity)
-													}
-												/>
-											</div>
-										</Fragment>
-									))}
-								</Card>
-							</section>
-						))
-					))}
-				{/* Menu End */}
+											</Fragment>
+										))}
+									</Card>
+								</section>
+							))
+						)}
+						{/* Menu End */}
+					</>
+				) : (
+					<StepHeader
+						steps={wizardSteps}
+						step={step}
+						subtitle={subtitle}
+						backHref={stepHref(previousStep)}
+						next={nextButton}
+					/>
+				)}
+
+				{/* Fulfilment Step Start */}
+				{step === "fulfilment" && (
+					<div className="space-y-2">
+						{/* Fulfilment Start */}
+						<ToggleGroup
+							type="single"
+							variant="outline"
+							value={fulfilment}
+							onValueChange={(value) =>
+								value && setFulfilmentChoice(value as Fulfilment)
+							}
+							className="w-full">
+							<ToggleGroupItem
+								value="delivery"
+								className={CHOSEN_TOGGLE}>
+								<Bike className="size-4" />
+								Delivery
+							</ToggleGroupItem>
+							<ToggleGroupItem
+								value="pickup"
+								className={CHOSEN_TOGGLE}>
+								<Store className="size-4" />
+								Pickup
+							</ToggleGroupItem>
+						</ToggleGroup>
+						{/* Fulfilment End */}
+						<p className="text-sm text-muted-foreground">
+							{fulfilment === "pickup"
+								? `Collect your order from ${store.name} at ${store.location}.`
+								: (store.deliveryFee ?? 0) > 0
+									? `Delivered to your door for ${kes(store.deliveryFee ?? 0)}.`
+									: "Delivered to your door for free."}
+						</p>
+						{errors.fulfilment && (
+							<p className="text-sm text-destructive">{errors.fulfilment}</p>
+						)}
+					</div>
+				)}
+				{/* Fulfilment Step End */}
 
 				{/* Details Start */}
 				{step === "details" && (
 					<div className="space-y-5">
-						{fulfilments.length > 1 ? (
-							<div className="space-y-2">
-								<p className="text-sm font-medium">How do you want it?</p>
-								{/* Fulfilment Start */}
-								<ToggleGroup
-									type="single"
-									variant="outline"
-									value={fulfilment}
-									onValueChange={(value) =>
-										value && setFulfilmentChoice(value as Fulfilment)
+						{fulfilment === "pickup" && (
+							<p className="text-sm text-muted-foreground">
+								{fulfilments.length > 1 ? "Collect" : "Pickup only: collect"}{" "}
+								your order from {store.name} at {store.location}.
+							</p>
+						)}
+
+						{fulfilment === "delivery" && (
+							<>
+								{/* House Number Start */}
+								<Input
+									label="House number (e.g. C12)"
+									value={customer.houseNumber}
+									onChange={(event) =>
+										setField("houseNumber", event.target.value)
 									}
-									className="w-full">
-									<ToggleGroupItem
-										value="delivery"
-										className={CHOSEN_TOGGLE}>
-										<Bike className="size-4" />
-										Delivery
-									</ToggleGroupItem>
-									<ToggleGroupItem
-										value="pickup"
-										className={CHOSEN_TOGGLE}>
-										<Store className="size-4" />
-										Pickup
-									</ToggleGroupItem>
-								</ToggleGroup>
-								{/* Fulfilment End */}
-								{errors.fulfilment && (
-									<p className="text-sm text-destructive">
-										{errors.fulfilment}
-									</p>
-								)}
-								{fulfilment === "pickup" && (
-									<p className="text-sm text-muted-foreground">
-										Collect your order from {store.name} at {store.location}.
-									</p>
-								)}
-							</div>
-						) : (
-							fulfilment === "pickup" && (
-								<p className="text-sm text-muted-foreground">
-									Pickup only: collect your order from {store.name} at{" "}
-									{store.location}.
-								</p>
-							)
+									error={errors.houseNumber}
+									required
+								/>
+								{/* House Number End */}
+							</>
 						)}
 
 						{asksForPhone && (
@@ -792,22 +833,6 @@ export default function StoreMenuPage({ id }: { id: string }) {
 									required
 								/>
 								{/* Phone End */}
-							</>
-						)}
-
-						{fulfilment === "delivery" && (
-							<>
-								{/* House Number Start */}
-								<Input
-									label="House number (e.g. C12)"
-									value={customer.houseNumber}
-									onChange={(event) =>
-										setField("houseNumber", event.target.value)
-									}
-									error={errors.houseNumber}
-									required
-								/>
-								{/* House Number End */}
 							</>
 						)}
 
@@ -852,37 +877,6 @@ export default function StoreMenuPage({ id }: { id: string }) {
 								</p>
 							)}
 						</div>
-					</div>
-				)}
-				{/* Details End */}
-
-				{/* Confirm Start */}
-				{step === "confirm" && (
-					<div className="space-y-5">
-						<dl className="space-y-2 text-sm">
-							<SummaryRow
-								label={fulfilment === "pickup" ? "Pickup" : "Delivery"}
-								value={
-									fulfilment === "pickup"
-										? `${store.name}, ${store.location}`
-										: `House ${customer.houseNumber}`
-								}
-							/>
-							<SummaryRow
-								label="Phone"
-								value={customer.customerPhone || profilePhone}
-							/>
-							<SummaryRow
-								label="Pay with"
-								value={paymentMethod === "cash" ? "Cash" : "M-Pesa"}
-							/>
-							{notes && (
-								<SummaryRow
-									label="Notes"
-									value={notes}
-								/>
-							)}
-						</dl>
 
 						<ul className="space-y-1 border-t pt-4 text-sm">
 							{lines.map((line) => (
@@ -944,45 +938,42 @@ export default function StoreMenuPage({ id }: { id: string }) {
 						)}
 
 						{auth ? (
-							<p className="text-center text-sm text-muted-foreground">
+							<p className="text-sm text-muted-foreground">
 								Ordering as {auth.name} ({auth.email}
 								{profilePhone && `, ${profilePhone}`})
 							</p>
 						) : (
-							<div className="space-y-2">
-								<p className="text-center text-sm text-muted-foreground">
-									Sign in with Google to place your order. We'll bring you
-									straight back to it.
+							<div className="space-y-1 text-sm text-muted-foreground">
+								<p>
+									Place order signs you in with Google, then places it straight
+									away.
 								</p>
 								<LegalLinks notice="By continuing, you agree to our" />
 							</div>
 						)}
 					</div>
 				)}
-				{/* Confirm End */}
+				{/* Details End */}
 			</form>
 
-			{itemCount > 0 && (
-				// Floats above the bottom nav on phones, and clear of the sidebar on wider
-				// screens. The help button moves up above it (see SupportButton).
+			{showsTotalsBar && (
+				// On the menu with dishes in the cart: floats above the bottom nav on
+				// phones, and clear of the sidebar on wider screens. The help button
+				// moves up above it (see SupportButton).
 				<div className="pointer-events-none fixed inset-x-0 bottom-28 z-30 px-3 md:bottom-6 md:pl-[calc(var(--sidebar-width)+0.75rem)]">
 					<div className="pointer-events-auto mx-auto max-w-3xl rounded-md shadow-lg">
 						<Button
-							type="submit"
-							form="checkout"
+							type="button"
 							size="lg"
 							className="w-full"
-							disabled={
-								!store.isOpen ||
-								(step === "confirm" && (placeOrder.isPending || redirecting))
-							}>
-							{step === "menu" && <ShoppingBag className="size-4" />}
-							{step === "confirm" &&
-								!auth &&
-								(redirecting ? <Spinner /> : <GoogleIcon />)}
-							<span className="truncate">{nextLabel}</span>
-							{step !== "confirm" && <ArrowRight className="size-4" />}
-							{placeOrder.isPending && <Spinner />}
+							disabled={!store.isOpen}
+							onClick={() => goTo(steps[1])}>
+							<ShoppingBag className="size-4" />
+							<span className="truncate">
+								Continue · {itemCount} {itemCount === 1 ? "item" : "items"} ·{" "}
+								{kes(total)}
+							</span>
+							<ArrowRight className="size-4" />
 						</Button>
 					</div>
 				</div>
