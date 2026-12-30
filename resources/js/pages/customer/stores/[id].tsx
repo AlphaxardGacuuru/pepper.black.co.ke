@@ -68,14 +68,19 @@ const EMPTY_CUSTOMER: Customer = {
 	houseNumber: "",
 }
 
-/** The order's steps, in order; each has its own URL (?step=details) so back works. */
+/**
+ * The order's steps, in order; each has its own URL (?step=details) so back
+ * works. Picking dishes is the store's menu, and the rest is the wizard.
+ */
 const STEPS = [
 	{ key: "menu", title: "Pick your food" },
 	{ key: "details", title: "Your details" },
-	{ key: "confirm", title: "Confirm" },
+	{ key: "confirm", title: "Confirm order" },
 ] as const
 
 type Step = (typeof STEPS)[number]["key"]
+
+const WIZARD_STEPS = STEPS.slice(1)
 
 /** Fields the server can reject on the details step. */
 const DETAIL_FIELDS = [
@@ -221,29 +226,21 @@ function QuantityStepper({
 	)
 }
 
-/** Where the customer is in the order: "Step 2 of 3 · Your details" over a bar per step. */
-function StepProgress({ step }: { step: Step }) {
-	const index = STEPS.findIndex((each) => each.key === step)
+/** A wizard step's title, large on the left, with how far along they are on the right. */
+function StepHeading({ step, subtitle }: { step: Step; subtitle: string }) {
+	const index = WIZARD_STEPS.findIndex((each) => each.key === step)
 
 	return (
-		<div className="space-y-2">
-			<p className="text-sm text-muted-foreground">
-				Step {index + 1} of {STEPS.length} ·{" "}
-				<span className="font-medium text-foreground">
-					{STEPS[index].title}
-				</span>
-			</p>
-			<div className="grid grid-cols-3 gap-1.5">
-				{STEPS.map((each, eachIndex) => (
-					<span
-						key={each.key}
-						className={cn(
-							"h-1.5 rounded-full",
-							eachIndex <= index ? "bg-primary" : "bg-muted"
-						)}
-					/>
-				))}
+		<div className="flex items-start justify-between gap-4">
+			<div className="min-w-0">
+				<h1 className="text-3xl font-bold tracking-tight">
+					{WIZARD_STEPS[index].title}
+				</h1>
+				<p className="truncate text-sm text-muted-foreground">{subtitle}</p>
 			</div>
+			<span className="shrink-0 pt-2 text-sm font-medium text-muted-foreground tabular-nums">
+				{index + 1}/{WIZARD_STEPS.length}
+			</span>
 		</div>
 	)
 }
@@ -655,16 +652,12 @@ export default function StoreMenuPage({ id }: { id: string }) {
 						)}
 					</div>
 				) : (
-					<div>
-						<h1 className="text-xl font-bold">{store.name}</h1>
-						<p className="text-sm text-muted-foreground">
-							{itemCount} {itemCount === 1 ? "item" : "items"} · {kes(total)}
-						</p>
-					</div>
+					<StepHeading
+						step={step}
+						subtitle={`${itemCount} ${itemCount === 1 ? "item" : "items"} from ${store.name}`}
+					/>
 				)}
 				{/* Store End */}
-
-				{itemCount > 0 && <StepProgress step={step} />}
 
 				{/* Menu Start */}
 				{step === "menu" &&
@@ -735,240 +728,236 @@ export default function StoreMenuPage({ id }: { id: string }) {
 
 				{/* Details Start */}
 				{step === "details" && (
-					<Card>
-						<CardContent className="space-y-5">
-							{fulfilments.length > 1 ? (
-								<div className="space-y-2">
-									<p className="text-sm font-medium">How do you want it?</p>
-									{/* Fulfilment Start */}
-									<ToggleGroup
-										type="single"
-										variant="outline"
-										value={fulfilment}
-										onValueChange={(value) =>
-											value && setFulfilmentChoice(value as Fulfilment)
-										}
-										className="w-full">
-										<ToggleGroupItem
-											value="delivery"
-											className={CHOSEN_TOGGLE}>
-											<Bike className="size-4" />
-											Delivery
-										</ToggleGroupItem>
-										<ToggleGroupItem
-											value="pickup"
-											className={CHOSEN_TOGGLE}>
-											<Store className="size-4" />
-											Pickup
-										</ToggleGroupItem>
-									</ToggleGroup>
-									{/* Fulfilment End */}
-									{errors.fulfilment && (
-										<p className="text-sm text-destructive">
-											{errors.fulfilment}
-										</p>
-									)}
-									{fulfilment === "pickup" && (
-										<p className="text-sm text-muted-foreground">
-											Collect your order from {store.name} at {store.location}.
-										</p>
-									)}
-								</div>
-							) : (
-								fulfilment === "pickup" && (
-									<p className="text-sm text-muted-foreground">
-										Pickup only: collect your order from {store.name} at{" "}
-										{store.location}.
-									</p>
-								)
-							)}
-
-							{asksForPhone && (
-								<>
-									{/* Phone Start */}
-									<Input
-										label="Phone (e.g. 0712 345 678)"
-										type="tel"
-										inputMode="tel"
-										autoComplete="tel"
-										value={customer.customerPhone}
-										onChange={(event) =>
-											setField("customerPhone", event.target.value)
-										}
-										error={errors.customerPhone}
-										helperText="So the store can reach you. Saved to your profile for next time."
-										required
-									/>
-									{/* Phone End */}
-								</>
-							)}
-
-							{fulfilment === "delivery" && (
-								<>
-									{/* House Number Start */}
-									<Input
-										label="House number (e.g. C12)"
-										value={customer.houseNumber}
-										onChange={(event) =>
-											setField("houseNumber", event.target.value)
-										}
-										error={errors.houseNumber}
-										required
-									/>
-									{/* House Number End */}
-								</>
-							)}
-
-							{/* Notes Start */}
-							<Textarea
-								label="Notes (optional, e.g. no onions, call when outside)"
-								value={notes}
-								rows={2}
-								onChange={(event) => setNotes(event.target.value)}
-								error={errors.notes}
-							/>
-							{/* Notes End */}
-
+					<div className="space-y-5">
+						{fulfilments.length > 1 ? (
 							<div className="space-y-2">
-								<p className="text-sm font-medium">
-									{fulfilment === "pickup"
-										? "Pay on pickup with"
-										: "Pay on delivery with"}
-								</p>
-								{/* Payment Method Start */}
+								<p className="text-sm font-medium">How do you want it?</p>
+								{/* Fulfilment Start */}
 								<ToggleGroup
 									type="single"
 									variant="outline"
-									value={paymentMethod}
-									onValueChange={(value) => value && setPaymentMethod(value)}
+									value={fulfilment}
+									onValueChange={(value) =>
+										value && setFulfilmentChoice(value as Fulfilment)
+									}
 									className="w-full">
 									<ToggleGroupItem
-										value="mpesa"
+										value="delivery"
 										className={CHOSEN_TOGGLE}>
-										M-Pesa
+										<Bike className="size-4" />
+										Delivery
 									</ToggleGroupItem>
 									<ToggleGroupItem
-										value="cash"
+										value="pickup"
 										className={CHOSEN_TOGGLE}>
-										Cash
+										<Store className="size-4" />
+										Pickup
 									</ToggleGroupItem>
 								</ToggleGroup>
-								{/* Payment Method End */}
-								{errors.paymentMethod && (
+								{/* Fulfilment End */}
+								{errors.fulfilment && (
 									<p className="text-sm text-destructive">
-										{errors.paymentMethod}
+										{errors.fulfilment}
+									</p>
+								)}
+								{fulfilment === "pickup" && (
+									<p className="text-sm text-muted-foreground">
+										Collect your order from {store.name} at {store.location}.
 									</p>
 								)}
 							</div>
-						</CardContent>
-					</Card>
+						) : (
+							fulfilment === "pickup" && (
+								<p className="text-sm text-muted-foreground">
+									Pickup only: collect your order from {store.name} at{" "}
+									{store.location}.
+								</p>
+							)
+						)}
+
+						{asksForPhone && (
+							<>
+								{/* Phone Start */}
+								<Input
+									label="Phone (e.g. 0712 345 678)"
+									type="tel"
+									inputMode="tel"
+									autoComplete="tel"
+									value={customer.customerPhone}
+									onChange={(event) =>
+										setField("customerPhone", event.target.value)
+									}
+									error={errors.customerPhone}
+									helperText="So the store can reach you. Saved to your profile for next time."
+									required
+								/>
+								{/* Phone End */}
+							</>
+						)}
+
+						{fulfilment === "delivery" && (
+							<>
+								{/* House Number Start */}
+								<Input
+									label="House number (e.g. C12)"
+									value={customer.houseNumber}
+									onChange={(event) =>
+										setField("houseNumber", event.target.value)
+									}
+									error={errors.houseNumber}
+									required
+								/>
+								{/* House Number End */}
+							</>
+						)}
+
+						{/* Notes Start */}
+						<Textarea
+							label="Notes (optional, e.g. no onions, call when outside)"
+							value={notes}
+							rows={2}
+							onChange={(event) => setNotes(event.target.value)}
+							error={errors.notes}
+						/>
+						{/* Notes End */}
+
+						<div className="space-y-2">
+							<p className="text-sm font-medium">
+								{fulfilment === "pickup"
+									? "Pay on pickup with"
+									: "Pay on delivery with"}
+							</p>
+							{/* Payment Method Start */}
+							<ToggleGroup
+								type="single"
+								variant="outline"
+								value={paymentMethod}
+								onValueChange={(value) => value && setPaymentMethod(value)}
+								className="w-full">
+								<ToggleGroupItem
+									value="mpesa"
+									className={CHOSEN_TOGGLE}>
+									M-Pesa
+								</ToggleGroupItem>
+								<ToggleGroupItem
+									value="cash"
+									className={CHOSEN_TOGGLE}>
+									Cash
+								</ToggleGroupItem>
+							</ToggleGroup>
+							{/* Payment Method End */}
+							{errors.paymentMethod && (
+								<p className="text-sm text-destructive">
+									{errors.paymentMethod}
+								</p>
+							)}
+						</div>
+					</div>
 				)}
 				{/* Details End */}
 
 				{/* Confirm Start */}
 				{step === "confirm" && (
-					<Card>
-						<CardContent className="space-y-5">
-							<dl className="space-y-2 text-sm">
+					<div className="space-y-5">
+						<dl className="space-y-2 text-sm">
+							<SummaryRow
+								label={fulfilment === "pickup" ? "Pickup" : "Delivery"}
+								value={
+									fulfilment === "pickup"
+										? `${store.name}, ${store.location}`
+										: `House ${customer.houseNumber}`
+								}
+							/>
+							<SummaryRow
+								label="Phone"
+								value={customer.customerPhone || profilePhone}
+							/>
+							<SummaryRow
+								label="Pay with"
+								value={paymentMethod === "cash" ? "Cash" : "M-Pesa"}
+							/>
+							{notes && (
 								<SummaryRow
-									label={fulfilment === "pickup" ? "Pickup" : "Delivery"}
-									value={
-										fulfilment === "pickup"
-											? `${store.name}, ${store.location}`
-											: `House ${customer.houseNumber}`
-									}
+									label="Notes"
+									value={notes}
 								/>
-								<SummaryRow
-									label="Phone"
-									value={customer.customerPhone || profilePhone}
-								/>
-								<SummaryRow
-									label="Pay with"
-									value={paymentMethod === "cash" ? "Cash" : "M-Pesa"}
-								/>
-								{notes && (
-									<SummaryRow
-										label="Notes"
-										value={notes}
-									/>
-								)}
-							</dl>
+							)}
+						</dl>
 
-							<ul className="space-y-1 border-t pt-4 text-sm">
-								{lines.map((line) => (
-									<li
-										key={line.item.id}
-										className="flex justify-between gap-2">
-										<span>
-											{line.quantity}×{" "}
-											{line.item.subcategory
-												? `${line.item.subcategory} · ${line.item.name}`
-												: line.item.name}
-										</span>
-										<span className="tabular-nums">
-											{kes(line.item.price * line.quantity)}
-										</span>
-									</li>
-								))}
-								{fulfilment === "delivery" && (
-									<li className="flex justify-between gap-2 border-t pt-2 text-muted-foreground">
-										<span>Delivery fee</span>
-										<span className="tabular-nums">
-											{deliveryFee > 0 ? kes(deliveryFee) : "Free"}
-										</span>
-									</li>
-								)}
+						<ul className="space-y-1 border-t pt-4 text-sm">
+							{lines.map((line) => (
 								<li
-									className={cn(
-										"flex justify-between gap-2 text-muted-foreground",
-										fulfilment === "pickup" && "border-t pt-2"
-									)}>
-									<span>Service fee</span>
+									key={line.item.id}
+									className="flex justify-between gap-2">
+									<span>
+										{line.quantity}×{" "}
+										{line.item.subcategory
+											? `${line.item.subcategory} · ${line.item.name}`
+											: line.item.name}
+									</span>
 									<span className="tabular-nums">
-										{serviceFee > 0 ? kes(serviceFee) : "Free"}
+										{kes(line.item.price * line.quantity)}
 									</span>
 								</li>
-								<li className="flex justify-between gap-2 border-t pt-2 font-semibold">
-									<span>Total</span>
-									<span className="tabular-nums">{kes(total)}</span>
+							))}
+							{fulfilment === "delivery" && (
+								<li className="flex justify-between gap-2 border-t pt-2 text-muted-foreground">
+									<span>Delivery fee</span>
+									<span className="tabular-nums">
+										{deliveryFee > 0 ? kes(deliveryFee) : "Free"}
+									</span>
 								</li>
-							</ul>
-							{itemErrors.length > 0 && (
-								<p className="text-sm text-destructive">{itemErrors[0]}</p>
 							)}
+							<li
+								className={cn(
+									"flex justify-between gap-2 text-muted-foreground",
+									fulfilment === "pickup" && "border-t pt-2"
+								)}>
+								<span>Service fee</span>
+								<span className="tabular-nums">
+									{serviceFee > 0 ? kes(serviceFee) : "Free"}
+								</span>
+							</li>
+							<li className="flex justify-between gap-2 border-t pt-2 font-semibold">
+								<span>Total</span>
+								<span className="tabular-nums">{kes(total)}</span>
+							</li>
+						</ul>
+						{itemErrors.length > 0 && (
+							<p className="text-sm text-destructive">{itemErrors[0]}</p>
+						)}
 
-							{asksForTerms && (
-								<>
-									{/* Terms Start */}
-									<TermsConsent
-										id="order-terms"
-										checked={termsAccepted}
-										onCheckedChange={(checked) => {
-											setTermsAccepted(checked)
-											setErrors((current) => ({ ...current, terms: "" }))
-										}}
-										error={errors.terms}
-									/>
-									{/* Terms End */}
-								</>
-							)}
+						{asksForTerms && (
+							<>
+								{/* Terms Start */}
+								<TermsConsent
+									id="order-terms"
+									checked={termsAccepted}
+									onCheckedChange={(checked) => {
+										setTermsAccepted(checked)
+										setErrors((current) => ({ ...current, terms: "" }))
+									}}
+									error={errors.terms}
+								/>
+								{/* Terms End */}
+							</>
+						)}
 
-							{auth ? (
+						{auth ? (
+							<p className="text-center text-sm text-muted-foreground">
+								Ordering as {auth.name} ({auth.email}
+								{profilePhone && `, ${profilePhone}`})
+							</p>
+						) : (
+							<div className="space-y-2">
 								<p className="text-center text-sm text-muted-foreground">
-									Ordering as {auth.name} ({auth.email}
-									{profilePhone && `, ${profilePhone}`})
+									Sign in with Google to place your order. We'll bring you
+									straight back to it.
 								</p>
-							) : (
-								<div className="space-y-2">
-									<p className="text-center text-sm text-muted-foreground">
-										Sign in with Google to place your order. We'll bring you
-										straight back to it.
-									</p>
-									<LegalLinks notice="By continuing, you agree to our" />
-								</div>
-							)}
-						</CardContent>
-					</Card>
+								<LegalLinks notice="By continuing, you agree to our" />
+							</div>
+						)}
+					</div>
 				)}
 				{/* Confirm End */}
 			</form>
