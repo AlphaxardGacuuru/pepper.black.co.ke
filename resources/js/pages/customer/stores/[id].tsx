@@ -71,13 +71,13 @@ const EMPTY_CUSTOMER: Customer = {
 
 /**
  * The order's steps, in order; each has its own URL (?step=details) so back
- * works. Picking dishes is the store's menu, and the rest is the wizard, one
- * decision a step. Delivery or pickup is only a step at stores that do both.
+ * works. Picking dishes is the store's menu, and the rest is the wizard:
+ * delivery or pickup with where and any notes, then payment.
  */
 const STEPS = [
 	{ key: "menu", title: "Pick your food" },
-	{ key: "fulfilment", title: "Delivery or pickup" },
-	{ key: "details", title: "Where and notes" },
+	{ key: "delivery", title: "Delivery or pickup" },
+	{ key: "payment", title: "Pick a payment method" },
 ] as const
 
 type Step = (typeof STEPS)[number]["key"]
@@ -225,12 +225,14 @@ function QuantityStepper({
 function StepHeader({
 	steps,
 	step,
+	title,
 	subtitle,
 	backHref,
 	next,
 }: {
 	steps: Step[]
 	step: Step
+	title: string
 	subtitle: string
 	backHref: string
 	next: ReactNode
@@ -251,9 +253,7 @@ function StepHeader({
 			</div>
 			<div className="flex items-start justify-between gap-4">
 				<div className="min-w-0">
-					<h1 className="text-3xl font-bold tracking-tight">
-						{STEPS.find((each) => each.key === step)?.title}
-					</h1>
+					<h1 className="text-3xl font-bold tracking-tight">{title}</h1>
 					<p className="truncate text-sm text-muted-foreground">{subtitle}</p>
 				</div>
 				<span className="shrink-0 pt-2 text-sm text-muted-foreground">
@@ -276,9 +276,9 @@ function StepHeader({
 }
 
 /**
- * A store's menu: pick dishes, then a wizard with one decision a step:
- * delivery or pickup (when the store does both), then where and any notes,
- * which places the order. Placing it needs an account: the last step's button
+ * A store's menu: pick dishes, then a wizard: delivery or pickup (when the
+ * store does both) with where and any notes, then how they'll pay, which
+ * places the order. Placing it needs an account: the last step's button
  * signs guests in with Google, brings them back and places it.
  */
 export default function StoreMenuPage({ id }: { id: string }) {
@@ -375,18 +375,22 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	// Google). Only an account made for them by a store is asked here.
 	const asksForTerms = Boolean(auth) && !auth?.termsAcceptedAt
 
+	const placeDone =
+		(!asksForPhone || customer.customerPhone.trim() !== "") &&
+		(fulfilment !== "delivery" || customer.houseNumber.trim() !== "")
+
 	// The wizard's steps at this store, and how far the customer can go: a
-	// step shows only once there's something in the cart, so a refresh or an
-	// old link lands on the furthest step they can be on.
-	const steps: Step[] = STEPS.map((each) => each.key).filter(
-		(key) => key !== "fulfilment" || fulfilments.length > 1
-	)
+	// step shows only once there's something in the cart (and payment once
+	// they've said where), so a refresh or an old link lands on the furthest
+	// step they can be on.
+	const steps: Step[] = STEPS.map((each) => each.key)
 	const wizardSteps = steps.slice(1)
 	const reachable: Step[] = steps.filter(
-		(key) => key === "menu" || itemCount > 0
+		(key) =>
+			key === "menu" || (itemCount > 0 && (key !== "payment" || placeDone))
 	)
 	const wanted: Step = resuming
-		? "details"
+		? "payment"
 		: (steps.find((key) => key === requestedStep) ?? "menu")
 	const step: Step = reachable.includes(wanted)
 		? wanted
@@ -487,8 +491,12 @@ export default function StoreMenuPage({ id }: { id: string }) {
 
 					setErrors(errors)
 
-					if (errors.fulfilment && steps.includes("fulfilment")) {
-						goTo("fulfilment")
+					if (
+						["fulfilment", "houseNumber", "customerPhone", "notes"].some(
+							(field) => errors[field]
+						)
+					) {
+						goTo("delivery")
 					}
 
 					toast.error("Couldn't place your order", {
@@ -502,29 +510,30 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	const onSubmit = (event: FormEvent) => {
 		event.preventDefault()
 
-		if (step !== "details") {
+		if (step === "delivery" && !placeDone) {
+			setErrors({
+				...(asksForPhone && !customer.customerPhone.trim()
+					? { customerPhone: "Enter your phone number." }
+					: {}),
+				...(fulfilment === "delivery" && !customer.houseNumber.trim()
+					? { houseNumber: "Enter your house number." }
+					: {}),
+			})
+
+			return
+		}
+
+		if (step !== "payment") {
 			goTo(nextStep)
 
 			return
 		}
 
-		const missing: FieldErrors = {
-			...(asksForPhone && !customer.customerPhone.trim()
-				? { customerPhone: "Enter your phone number." }
-				: {}),
-			...(fulfilment === "delivery" && !customer.houseNumber.trim()
-				? { houseNumber: "Enter your house number." }
-				: {}),
-			...(asksForTerms && !termsAccepted
-				? {
-						terms:
-							"Please accept the Terms of Service and Privacy Policy to place your order.",
-					}
-				: {}),
-		}
-
-		if (Object.keys(missing).length > 0) {
-			setErrors(missing)
+		if (asksForTerms && !termsAccepted) {
+			setErrors({
+				terms:
+					"Please accept the Terms of Service and Privacy Policy to place your order.",
+			})
 
 			return
 		}
@@ -542,7 +551,7 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	const placeResumedOrder = useEffectEvent(() => {
 		clearDraft(id)
 		setResuming(false)
-		navigate({ href: stepHref("details"), replace: true })
+		navigate({ href: stepHref("payment"), replace: true })
 		submit()
 	})
 
@@ -584,7 +593,7 @@ export default function StoreMenuPage({ id }: { id: string }) {
 	const subtitle = `${itemCount} ${itemCount === 1 ? "item" : "items"} from ${store.name} · ${kes(total)}`
 
 	const nextButton =
-		step === "details" ? (
+		step === "payment" ? (
 			<Button
 				type="submit"
 				size="sm"
@@ -744,61 +753,61 @@ export default function StoreMenuPage({ id }: { id: string }) {
 					<StepHeader
 						steps={wizardSteps}
 						step={step}
+						title={
+							step === "delivery" && fulfilments.length === 1
+								? fulfilment === "pickup"
+									? "Pickup"
+									: "Delivery"
+								: (STEPS.find((each) => each.key === step)?.title ?? "")
+						}
 						subtitle={subtitle}
 						backHref={stepHref(previousStep)}
 						next={nextButton}
 					/>
 				)}
 
-				{/* Fulfilment Step Start */}
-				{step === "fulfilment" && (
-					<div className="space-y-2">
-						{/* Fulfilment Start */}
-						<ToggleGroup
-							type="single"
-							variant="outline"
-							value={fulfilment}
-							onValueChange={(value) =>
-								value && setFulfilmentChoice(value as Fulfilment)
-							}
-							className="w-full">
-							<ToggleGroupItem
-								value="delivery"
-								className={CHOSEN_TOGGLE}>
-								<Bike className="size-4" />
-								Delivery
-							</ToggleGroupItem>
-							<ToggleGroupItem
-								value="pickup"
-								className={CHOSEN_TOGGLE}>
-								<Store className="size-4" />
-								Pickup
-							</ToggleGroupItem>
-						</ToggleGroup>
-						{/* Fulfilment End */}
-						<p className="text-sm text-muted-foreground">
-							{fulfilment === "pickup"
-								? `Collect your order from ${store.name} at ${store.location}.`
-								: (store.deliveryFee ?? 0) > 0
-									? `Delivered to your door for ${kes(store.deliveryFee ?? 0)}.`
-									: "Delivered to your door for free."}
-						</p>
-						{errors.fulfilment && (
-							<p className="text-sm text-destructive">{errors.fulfilment}</p>
-						)}
-					</div>
-				)}
-				{/* Fulfilment Step End */}
-
-				{/* Details Start */}
-				{step === "details" && (
+				{/* Delivery Start */}
+				{step === "delivery" && (
 					<div className="space-y-5">
-						{fulfilment === "pickup" && (
+						<div className="space-y-2">
+							{fulfilments.length > 1 && (
+								<>
+									{/* Fulfilment Start */}
+									<ToggleGroup
+										type="single"
+										variant="outline"
+										value={fulfilment}
+										onValueChange={(value) =>
+											value && setFulfilmentChoice(value as Fulfilment)
+										}
+										className="w-full">
+										<ToggleGroupItem
+											value="delivery"
+											className={CHOSEN_TOGGLE}>
+											<Bike className="size-4" />
+											Delivery
+										</ToggleGroupItem>
+										<ToggleGroupItem
+											value="pickup"
+											className={CHOSEN_TOGGLE}>
+											<Store className="size-4" />
+											Pickup
+										</ToggleGroupItem>
+									</ToggleGroup>
+									{/* Fulfilment End */}
+								</>
+							)}
 							<p className="text-sm text-muted-foreground">
-								{fulfilments.length > 1 ? "Collect" : "Pickup only: collect"}{" "}
-								your order from {store.name} at {store.location}.
+								{fulfilment === "pickup"
+									? `${fulfilments.length > 1 ? "Collect" : "Pickup only: collect"} your order from ${store.name} at ${store.location}.`
+									: deliveryFee > 0
+										? `Delivered to your door for ${kes(deliveryFee)}.`
+										: "Delivered to your door for free."}
 							</p>
-						)}
+							{errors.fulfilment && (
+								<p className="text-sm text-destructive">{errors.fulfilment}</p>
+							)}
+						</div>
 
 						{fulfilment === "delivery" && (
 							<>
@@ -845,12 +854,18 @@ export default function StoreMenuPage({ id }: { id: string }) {
 							error={errors.notes}
 						/>
 						{/* Notes End */}
+					</div>
+				)}
+				{/* Delivery End */}
 
+				{/* Payment Start */}
+				{step === "payment" && (
+					<div className="space-y-5">
 						<div className="space-y-2">
-							<p className="text-sm font-medium">
+							<p className="text-sm text-muted-foreground">
 								{fulfilment === "pickup"
-									? "Pay on pickup with"
-									: "Pay on delivery with"}
+									? "You pay when you pick it up."
+									: "You pay when it's delivered."}
 							</p>
 							{/* Payment Method Start */}
 							<ToggleGroup
@@ -953,7 +968,7 @@ export default function StoreMenuPage({ id }: { id: string }) {
 						)}
 					</div>
 				)}
-				{/* Details End */}
+				{/* Payment End */}
 			</form>
 
 			{showsTotalsBar && (
