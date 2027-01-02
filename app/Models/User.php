@@ -251,6 +251,15 @@ class User extends Authenticatable implements CanResetPassword, MustVerifyEmail,
     }
 
     /**
+     * Turn a category's push notifications off, from the "Turn off" button
+     * on one of them.
+     */
+    public function turnOffPush(NotificationCategory $category): void
+    {
+        $this->updateNotificationPreferences([$category->value => ['push' => false]]);
+    }
+
+    /**
      * Turn a category's emails off, from a signed unsubscribe link.
      */
     public function unsubscribeFrom(NotificationCategory $category): void

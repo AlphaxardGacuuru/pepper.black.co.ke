@@ -12,6 +12,7 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PublicStoreController;
+use App\Http\Controllers\PushActionController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\RoleController;
@@ -182,4 +183,15 @@ Route::prefix('filepond')
         // Support Tickets (uploader only, for deletes)
         Route::post('support-tickets/attachments', 'storeSupportTicketAttachment');
         Route::delete('support-tickets/attachments/{id}', 'destroySupportTicketAttachment');
+    });
+
+// Background buttons on web push notifications. The signature stands in
+// for the user's token, since the service worker doesn't have it.
+Route::prefix('push-actions/{user}')
+    ->middleware(['signed:relative', 'throttle:30,1'])
+    ->name('push-actions.')
+    ->controller(PushActionController::class)
+    ->group(function() {
+        Route::post('notifications/{category}/turn-off', 'turnOffNotification')
+            ->name('notifications.turn-off');
     });

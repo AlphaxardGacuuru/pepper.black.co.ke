@@ -5,8 +5,8 @@ namespace App\Notifications\Concerns;
 use App\Enums\NotificationCategory;
 use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Messages\WebPushMessage;
 use NotificationChannels\WebPush\WebPushChannel;
-use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * Shared plumbing for the notifications: sending a category only on the

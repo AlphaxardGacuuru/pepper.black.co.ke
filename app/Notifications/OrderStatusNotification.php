@@ -5,11 +5,11 @@ namespace App\Notifications;
 use App\Enums\NotificationCategory;
 use App\Models\Order;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Notifications\Messages\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * Tells the customer their order moved along: being prepared, on the way,
@@ -99,6 +99,7 @@ class OrderStatusNotification extends Notification implements ShouldQueue
 
     public function toWebPush($notifiable, $notification): WebPushMessage
     {
-        return $this->pushMessage($this->title(), $this->statusLine(), $this->trackingPath());
+        return $this->pushMessage($this->title(), $this->statusLine(), $this->trackingPath())
+            ->turnOffAction($notifiable, NotificationCategory::ORDER_UPDATES);
     }
 }

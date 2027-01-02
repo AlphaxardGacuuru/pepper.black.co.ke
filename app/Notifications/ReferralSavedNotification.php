@@ -5,11 +5,11 @@ namespace App\Notifications;
 use App\Enums\NotificationCategory;
 use App\Models\Referral;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Notifications\Messages\WebPushMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * Tells a referrer someone signed up through them. Optional (the
@@ -62,6 +62,7 @@ class ReferralSavedNotification extends Notification implements ShouldQueue
 
     public function toWebPush($notifiable, $notification): WebPushMessage
     {
-        return $this->pushMessage('New referral', $this->bodyLine(), '/settings/referrals');
+        return $this->pushMessage('New referral', $this->bodyLine(), '/settings/referrals')
+            ->turnOffAction($notifiable, NotificationCategory::REFERRAL_SIGNUP);
     }
 }

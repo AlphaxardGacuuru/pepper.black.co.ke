@@ -227,7 +227,21 @@ registerRoute(
 
 // ─── Web push notifications ───────────────────────────────────────────────────
 
-type PushNotificationData = { url?: string }
+type PushAction = { action: string; title: string }
+
+// What each button does, keyed by its action name (see
+// App\Notifications\Messages\WebPushMessage): post to a signed link in
+// the background, or open url if that fails.
+type PushActionLink = { post: string; url?: string }
+
+// A notification a background button shows when it's done, e.g. "Turn off"
+// saying the notification is now off and where to turn it back on.
+type PushActionConfirmation = { title: string; body: string; url: string }
+
+type PushNotificationData = {
+	url?: string
+	actions?: Record<string, PushActionLink>
+}
 
 type PushPayload = {
 	title?: string
@@ -236,6 +250,7 @@ type PushPayload = {
 	badge?: string
 	tag?: string
 	renotify?: boolean
+	actions?: PushAction[]
 	data?: PushNotificationData
 }
 
@@ -258,12 +273,19 @@ function readPayload(data: PushMessageData | null): PushPayload {
 self.addEventListener("push", (event) => {
 	const payload = readPayload(event.data)
 
-	const options: NotificationOptions & { renotify?: boolean } = {
+	// `renotify` and `actions` (the notification's buttons) are real,
+	// supported NotificationOptions fields missing from TypeScript's bundled
+	// DOM lib.
+	const options: NotificationOptions & {
+		renotify?: boolean
+		actions?: PushAction[]
+	} = {
 		body: payload.body,
 		icon: payload.icon ?? "/notification-badge-192x192.png",
 		badge: payload.badge ?? "/notification-badge-192x192.png",
 		tag: payload.tag,
 		renotify: payload.renotify,
+		actions: payload.actions,
 		data: payload.data,
 	}
 
@@ -294,10 +316,49 @@ function openNotificationTarget(url: string) {
 		})
 }
 
+// Posts a button's signed link. The signature stands in for the user's
+// token, which the service worker can't read from the tab's localStorage.
+// If it fails (the link expired or the phone is offline) the fallback page
+// opens instead, so the user can do it in the app.
+function runSignedAction(post: string, fallbackUrl?: string) {
+	return fetch(new URL(post, self.location.origin), {
+		method: "POST",
+		headers: { Accept: "application/json" },
+	})
+		.then((response) => {
+			if (!response.ok) {
+				throw new Error(`Push action failed with ${response.status}`)
+			}
+
+			return response.json() as Promise<{ confirmation?: PushActionConfirmation }>
+		})
+		.then(({ confirmation }) => {
+			if (!confirmation) {
+				return
+			}
+
+			return self.registration.showNotification(confirmation.title, {
+				body: confirmation.body,
+				icon: "/notification-badge-192x192.png",
+				badge: "/notification-badge-192x192.png",
+				data: { url: confirmation.url },
+			})
+		})
+		.catch(() => (fallbackUrl ? openNotificationTarget(fallbackUrl) : undefined))
+}
+
 self.addEventListener("notificationclick", (event) => {
 	event.notification.close()
 
 	const data = event.notification.data as PushNotificationData | undefined
+	// event.action is empty for a click on the notification itself.
+	const link = event.action ? data?.actions?.[event.action] : undefined
+
+	if (link) {
+		event.waitUntil(runSignedAction(link.post, link.url ?? data?.url))
+
+		return
+	}
 
 	if (!data?.url) {
 		return
